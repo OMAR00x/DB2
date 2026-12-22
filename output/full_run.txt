@@ -1,0 +1,534 @@
+
+ACCOUNT
+AUDIT_LOG
+BRANCH
+CARD
+CUSTOMER
+CUSTOMER_ACCOUNT
+EMPLOYEE
+EXTERNAL_CUSTOMER
+LOAN
+LOAN_PAYMENT
+TRANSACTION
+
+BRANCH			   5
+EMPLOYEE		  15
+CUSTOMER		  40
+ACCOUNT 		  60
+CUSTOMER_ACCOUNT	  70
+CARD			  40
+LOAN			  60
+LOAN_PAYMENT		9456
+EXTERNAL_CUSTOMER	  10
+TRANSACTION		 200
+
+	  1 Ahmad Alhassan											      -8801.8
+	  2 Omar Khatib 											      -8412.8
+	  3 Sara Haddad 											      38304.2
+	  4 Lina Sleiman											       9021.2
+	  5 Nour Nasser 											      -2261.8
+	  6 Khaled Alhassan											       2455.2
+	  7 Hala Khatib 											      -5827.8
+	  8 Youssef Haddad											      16889.2
+	  9 Rania Sleiman											       1606.2
+	 10 Maya Nasser 											       8323.2
+	 11 Ahmad Alhassan												18994
+	 12 Omar Khatib 												12688
+	 13 Sara Haddad 												13522
+	 14 Lina Sleiman												14356
+	 15 Nour Nasser 												15190
+	 16 Khaled Alhassan												16024
+	 17 Hala Khatib 												-1142
+	 18 Youssef Haddad												 -308
+	 19 Rania Sleiman												  526
+	 20 Maya Nasser 												 1360
+	 21 Ahmad Alhassan												-5343
+	 22 Omar Khatib 												-4826
+	 23 Sara Haddad 												-4309
+	 24 Lina Sleiman												-3792
+	 25 Nour Nasser 												-3275
+	 26 Khaled Alhassan												-2758
+	 27 Hala Khatib 												-2241
+	 28 Youssef Haddad												-1724
+	 29 Rania Sleiman												-1207
+	 30 Maya Nasser 												 -690
+	 31 Ahmad Alhassan												 -173
+	 32 Omar Khatib 												  344
+	 33 Sara Haddad 												  861
+	 34 Lina Sleiman												 1378
+	 35 Nour Nasser 												 1895
+	 36 Khaled Alhassan												 2412
+	 37 Hala Khatib 												 2929
+	 38 Youssef Haddad												 3446
+	 39 Rania Sleiman												 3963
+	 40 Maya Nasser 												 4480
+
+IX_ACCOUNT_TYPE 	       ACCOUNT			      NORMAL			  VALID
+IX_CARD_STATUS		       CARD			      NORMAL			  VALID
+IX_LOAN_STATUS		       LOAN			      NORMAL			  VALID
+IX_LOAN_PAYMENT_STATUS	       LOAN_PAYMENT		      NORMAL			  VALID
+IX_TRANSACTION_TYPE	       TRANSACTION		      NORMAL			  VALID
+============================================================
+TASK 1: net balance function
+============================================================
+
+	  1 Ahmad Alhassan		       -8801.8
+	  2 Omar Khatib 		       -8412.8
+	  3 Sara Haddad 		       38304.2
+	  4 Lina Sleiman			9021.2
+	  5 Nour Nasser 		       -2261.8
+	  6 Khaled Alhassan			2455.2
+	  7 Hala Khatib 		       -5827.8
+	  8 Youssef Haddad		       16889.2
+	  9 Rania Sleiman			1606.2
+	 10 Maya Nasser 			8323.2
+============================================================
+TASK 2: transfer_funds
+============================================================
+
+       101	 6000
+       102	 4000
+
+       101	 5000
+       102	 5000
+Zero amount -> ORA-20001: Transfer amount must be greater than zero.
+Same account -> ORA-20002: Sender and receiver accounts must be different.
+Insufficient -> ORA-20004: Insufficient balance in account 101. Balance = 5000, requested = 999999
+Missing sender -> ORA-20003: Sender account 999 does not exist.
+Missing receiver -> ORA-20005: Receiver account 999 does not exist.
+============================================================
+TASK 3: card payment
+============================================================
+
+       101	 5000
+       102	 5000
+
+       101	 4500
+Blocked card 9 -> ORA-20021: Card 9 is not active (status = BLOCKED).
+Expired card 10 -> ORA-20021: Card 10 is not active (status = EXPIRED).
+Missing card 999 -> ORA-20024: Card 999 does not exist.
+Direct insert wrong account -> ORA-20013: Card 1 belongs to account 101, not to sender account 102.
+ORA-06512: at "HOMEWORKU.TRG_TRANSACTION_CARD_BI", line 30
+ORA-04088: error during execution of
+trigger 'HOMEWORKU.TRG_TRANSACTION_CARD_BI'
+============================================================
+TASK 4: loan payment trigger (direct INSERT)
+============================================================
+
+22-DEC-26		      181
+
+       101	 4500
+
+     20000	      150	      13650 COMPLETED
+
+       101	 4350
+============================================================
+TASK 5: insert through the view (INSTEAD OF trigger)
+============================================================
+
+       102	 5000
+
+     20001	    2		2	     250	     13350
+
+       102	 4750
+============================================================
+TASK 6: audit log
+============================================================
+
+	 9 2026-12-22 17:08:47 LOAN_PAYMENT		      INSERT	 HOMEWORKU
+20001
+
+	 8 2026-12-22 17:08:47 ACCOUNT			      UPDATE	 HOMEWORKU
+102
+
+	 7 2026-12-22 17:08:47 LOAN_PAYMENT		      INSERT	 HOMEWORKU
+20000
+
+	 6 2026-12-22 17:08:47 ACCOUNT			      UPDATE	 HOMEWORKU
+101
+
+	 5 2026-12-22 17:08:47 TRANSACTION		      INSERT	 HOMEWORKU
+1001
+
+	 4 2026-12-22 17:08:47 ACCOUNT			      UPDATE	 HOMEWORKU
+101
+
+	 3 2026-12-22 17:08:47 TRANSACTION		      INSERT	 HOMEWORKU
+1000
+
+	 2 2026-12-22 17:08:47 ACCOUNT			      UPDATE	 HOMEWORKU
+102
+
+	 1 2026-12-22 17:08:47 ACCOUNT			      UPDATE	 HOMEWORKU
+101
+
+
+	 8 {"ACCOUNT_ID":102,"ACCOUNT_NUMBER":"ACC00000102","ACCOUNT_TY 			      {"ACCOUNT_ID":102,"ACCOUNT_NUMBER":"ACC00000102","ACCOUNT_TY
+	   PE":"BUSINESS","BALA 								      PE":"BUSINESS","BALA
+
+	 6 {"ACCOUNT_ID":101,"ACCOUNT_NUMBER":"ACC00000101","ACCOUNT_TY 			      {"ACCOUNT_ID":101,"ACCOUNT_NUMBER":"ACC00000101","ACCOUNT_TY
+	   PE":"CURRENT","BALAN 								      PE":"CURRENT","BALAN
+
+	 4 {"ACCOUNT_ID":101,"ACCOUNT_NUMBER":"ACC00000101","ACCOUNT_TY 			      {"ACCOUNT_ID":101,"ACCOUNT_NUMBER":"ACC00000101","ACCOUNT_TY
+	   PE":"CURRENT","BALAN 								      PE":"CURRENT","BALAN
+
+============================================================
+TASK 7: balance changes greater than 10,000 (from audit JSON)
+============================================================
+
+	10 2026-12-22 17:08:47 103	     50000.00	 35000.00      -15000.00
+	11 2026-12-22 17:08:47 104	     20000.00	 35000.00	15000.00
+============================================================
+TASK 9 - EXPLAIN PLAN BEFORE THE INDEX
+============================================================
+
+Plan hash value: 58031179
+
+-----------------------------------------------------------------------------------
+| Id  | Operation	   | Name	  | Rows  | Bytes | Cost (%CPU)| Time	  |
+-----------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |		  |   185 |  6105 |    23   (5)| 00:00:01 |
+|   1 |  SORT ORDER BY	   |		  |   185 |  6105 |    23   (5)| 00:00:01 |
+|*  2 |   TABLE ACCESS FULL| LOAN_PAYMENT |   185 |  6105 |    22   (0)| 00:00:01 |
+-----------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("LOAN_ID"=5)
+============================================================
+TASK 9 - EXPLAIN PLAN AFTER THE INDEX
+============================================================
+
+Plan hash value: 3559367132
+
+------------------------------------------------------------------------------------------------
+| Id  | Operation		    | Name	       | Rows  | Bytes | Cost (%CPU)| Time     |
+------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	    |		       |   185 |  6105 |     5	 (0)| 00:00:01 |
+|   1 |  TABLE ACCESS BY INDEX ROWID| LOAN_PAYMENT     |   185 |  6105 |     5	 (0)| 00:00:01 |
+|*  2 |   INDEX RANGE SCAN	    | IDX_LP_LOAN_DATE |   185 |       |     2	 (0)| 00:00:01 |
+------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("LOAN_ID"=5)
+
+       915	    5 22-DEC-26 		    200 	    13000
+       914	    5 15-DEC-26 		    200 	    13200
+       913	    5 08-DEC-26 		    200 	    13400
+       912	    5 01-DEC-26 		    200 	    13600
+       911	    5 24-NOV-26 		    200 	    13800
+       910	    5 17-NOV-26 		    200 	    14000
+       909	    5 10-NOV-26 		    200 	    14200
+       908	    5 03-NOV-26 		    200 	    14400
+       907	    5 27-OCT-26 		    200 	    14600
+       906	    5 20-OCT-26 		    200 	    14800
+       905	    5 13-OCT-26 		    200 	    15000
+       904	    5 06-OCT-26 		    200 	    15200
+       903	    5 29-SEP-26 		    200 	    15400
+       902	    5 22-SEP-26 		    200 	    15600
+       901	    5 15-SEP-26 		    200 	    15800
+       900	    5 08-SEP-26 		    200 	    16000
+       899	    5 01-SEP-26 		    200 	    16200
+       898	    5 25-AUG-26 		    200 	    16400
+       897	    5 18-AUG-26 		    200 	    16600
+       896	    5 11-AUG-26 		    200 	    16800
+       895	    5 04-AUG-26 		    200 	    17000
+       894	    5 28-JUL-26 		    200 	    17200
+       893	    5 21-JUL-26 		    200 	    17400
+       892	    5 14-JUL-26 		    200 	    17600
+       891	    5 07-JUL-26 		    200 	    17800
+       890	    5 30-JUN-26 		    200 	    18000
+       889	    5 23-JUN-26 		    200 	    18200
+       888	    5 16-JUN-26 		    200 	    18400
+       887	    5 09-JUN-26 		    200 	    18600
+       886	    5 02-JUN-26 		    200 	    18800
+       885	    5 26-MAY-26 		    200 	    19000
+       884	    5 19-MAY-26 		    200 	    19200
+       883	    5 12-MAY-26 		    200 	    19400
+       882	    5 05-MAY-26 		    200 	    19600
+       881	    5 28-APR-26 		    200 	    19800
+       880	    5 21-APR-26 		    200 	    20000
+       879	    5 14-APR-26 		    200 	    20200
+       878	    5 07-APR-26 		    200 	    20400
+       877	    5 31-MAR-26 		    200 	    20600
+       876	    5 24-MAR-26 		    200 	    20800
+       875	    5 17-MAR-26 		    200 	    21000
+       874	    5 10-MAR-26 		    200 	    21200
+       873	    5 03-MAR-26 		    200 	    21400
+       872	    5 24-FEB-26 		    200 	    21600
+       871	    5 17-FEB-26 		    200 	    21800
+       870	    5 10-FEB-26 		    200 	    22000
+       869	    5 03-FEB-26 		    200 	    22200
+       868	    5 27-JAN-26 		    200 	    22400
+       867	    5 20-JAN-26 		    200 	    22600
+       866	    5 13-JAN-26 		    200 	    22800
+       865	    5 06-JAN-26 		    200 	    23000
+       864	    5 30-DEC-25 		    200 	    23200
+       863	    5 23-DEC-25 		    200 	    23400
+       862	    5 16-DEC-25 		    200 	    23600
+       861	    5 09-DEC-25 		    200 	    23800
+       860	    5 02-DEC-25 		    200 	    24000
+       859	    5 25-NOV-25 		    200 	    24200
+       858	    5 18-NOV-25 		    200 	    24400
+       857	    5 11-NOV-25 		    200 	    24600
+       856	    5 04-NOV-25 		    200 	    24800
+       855	    5 28-OCT-25 		    200 	    25000
+       854	    5 21-OCT-25 		    200 	    25200
+       853	    5 14-OCT-25 		    200 	    25400
+       852	    5 07-OCT-25 		    200 	    25600
+       851	    5 30-SEP-25 		    200 	    25800
+       850	    5 23-SEP-25 		    200 	    26000
+       849	    5 16-SEP-25 		    200 	    26200
+       848	    5 09-SEP-25 		    200 	    26400
+       847	    5 02-SEP-25 		    200 	    26600
+       846	    5 26-AUG-25 		    200 	    26800
+       845	    5 19-AUG-25 		    200 	    27000
+       844	    5 12-AUG-25 		    200 	    27200
+       843	    5 05-AUG-25 		    200 	    27400
+       842	    5 29-JUL-25 		    200 	    27600
+       841	    5 22-JUL-25 		    200 	    27800
+       840	    5 15-JUL-25 		    200 	    28000
+       839	    5 08-JUL-25 		    200 	    28200
+       838	    5 01-JUL-25 		    200 	    28400
+       837	    5 24-JUN-25 		    200 	    28600
+       836	    5 17-JUN-25 		    200 	    28800
+       835	    5 10-JUN-25 		    200 	    29000
+       834	    5 03-JUN-25 		    200 	    29200
+       833	    5 27-MAY-25 		    200 	    29400
+       832	    5 20-MAY-25 		    200 	    29600
+       831	    5 13-MAY-25 		    200 	    29800
+       830	    5 06-MAY-25 		    200 	    30000
+       829	    5 29-APR-25 		    200 	    30200
+       828	    5 22-APR-25 		    200 	    30400
+       827	    5 15-APR-25 		    200 	    30600
+       826	    5 08-APR-25 		    200 	    30800
+       825	    5 01-APR-25 		    200 	    31000
+       824	    5 25-MAR-25 		    200 	    31200
+       823	    5 18-MAR-25 		    200 	    31400
+       822	    5 11-MAR-25 		    200 	    31600
+       821	    5 04-MAR-25 		    200 	    31800
+       820	    5 25-FEB-25 		    200 	    32000
+       819	    5 18-FEB-25 		    200 	    32200
+       818	    5 11-FEB-25 		    200 	    32400
+       817	    5 04-FEB-25 		    200 	    32600
+       816	    5 28-JAN-25 		    200 	    32800
+       815	    5 21-JAN-25 		    200 	    33000
+       814	    5 14-JAN-25 		    200 	    33200
+       813	    5 07-JAN-25 		    200 	    33400
+       812	    5 31-DEC-24 		    200 	    33600
+       811	    5 24-DEC-24 		    200 	    33800
+       810	    5 17-DEC-24 		    200 	    34000
+       809	    5 10-DEC-24 		    200 	    34200
+       808	    5 03-DEC-24 		    200 	    34400
+       807	    5 26-NOV-24 		    200 	    34600
+       806	    5 19-NOV-24 		    200 	    34800
+       805	    5 12-NOV-24 		    200 	    35000
+       804	    5 05-NOV-24 		    200 	    35200
+       803	    5 29-OCT-24 		    200 	    35400
+       802	    5 22-OCT-24 		    200 	    35600
+       801	    5 15-OCT-24 		    200 	    35800
+       800	    5 08-OCT-24 		    200 	    36000
+       799	    5 01-OCT-24 		    200 	    36200
+       798	    5 24-SEP-24 		    200 	    36400
+       797	    5 17-SEP-24 		    200 	    36600
+       796	    5 10-SEP-24 		    200 	    36800
+       795	    5 03-SEP-24 		    200 	    37000
+       794	    5 27-AUG-24 		    200 	    37200
+       793	    5 20-AUG-24 		    200 	    37400
+       792	    5 13-AUG-24 		    200 	    37600
+       791	    5 06-AUG-24 		    200 	    37800
+       790	    5 30-JUL-24 		    200 	    38000
+       789	    5 23-JUL-24 		    200 	    38200
+       788	    5 16-JUL-24 		    200 	    38400
+       787	    5 09-JUL-24 		    200 	    38600
+       786	    5 02-JUL-24 		    200 	    38800
+       785	    5 25-JUN-24 		    200 	    39000
+       784	    5 18-JUN-24 		    200 	    39200
+       783	    5 11-JUN-24 		    200 	    39400
+       782	    5 04-JUN-24 		    200 	    39600
+       781	    5 28-MAY-24 		    200 	    39800
+       780	    5 21-MAY-24 		    200 	    40000
+       779	    5 14-MAY-24 		    200 	    40200
+       778	    5 07-MAY-24 		    200 	    40400
+       777	    5 30-APR-24 		    200 	    40600
+       776	    5 23-APR-24 		    200 	    40800
+       775	    5 16-APR-24 		    200 	    41000
+       774	    5 09-APR-24 		    200 	    41200
+       773	    5 02-APR-24 		    200 	    41400
+       772	    5 26-MAR-24 		    200 	    41600
+       771	    5 19-MAR-24 		    200 	    41800
+       770	    5 12-MAR-24 		    200 	    42000
+       769	    5 05-MAR-24 		    200 	    42200
+       768	    5 27-FEB-24 		    200 	    42400
+       767	    5 20-FEB-24 		    200 	    42600
+       766	    5 13-FEB-24 		    200 	    42800
+       765	    5 06-FEB-24 		    200 	    43000
+       764	    5 30-JAN-24 		    200 	    43200
+       763	    5 23-JAN-24 		    200 	    43400
+       762	    5 16-JAN-24 		    200 	    43600
+       761	    5 09-JAN-24 		    200 	    43800
+       760	    5 02-JAN-24 		    200 	    44000
+       759	    5 26-DEC-23 		    200 	    44200
+       758	    5 19-DEC-23 		    200 	    44400
+       757	    5 12-DEC-23 		    200 	    44600
+       756	    5 05-DEC-23 		    200 	    44800
+       755	    5 28-NOV-23 		    200 	    45000
+       754	    5 21-NOV-23 		    200 	    45200
+       753	    5 14-NOV-23 		    200 	    45400
+       752	    5 07-NOV-23 		    200 	    45600
+       751	    5 31-OCT-23 		    200 	    45800
+       750	    5 24-OCT-23 		    200 	    46000
+       749	    5 17-OCT-23 		    200 	    46200
+       748	    5 10-OCT-23 		    200 	    46400
+       747	    5 03-OCT-23 		    200 	    46600
+       746	    5 26-SEP-23 		    200 	    46800
+       745	    5 19-SEP-23 		    200 	    47000
+       744	    5 12-SEP-23 		    200 	    47200
+       743	    5 05-SEP-23 		    200 	    47400
+       742	    5 29-AUG-23 		    200 	    47600
+       741	    5 22-AUG-23 		    200 	    47800
+       740	    5 15-AUG-23 		    200 	    48000
+       739	    5 08-AUG-23 		    200 	    48200
+       738	    5 01-AUG-23 		    200 	    48400
+       737	    5 25-JUL-23 		    200 	    48600
+       736	    5 18-JUL-23 		    200 	    48800
+       735	    5 11-JUL-23 		    200 	    49000
+       734	    5 04-JUL-23 		    200 	    49200
+       733	    5 27-JUN-23 		    200 	    49400
+       732	    5 20-JUN-23 		    200 	    49600
+       731	    5 13-JUN-23 		    200 	    49800
+============================================================
+TASK 10 - EXPLAIN PLAN BEFORE THE COVERING INDEXES
+============================================================
+
+Plan hash value: 3265225288
+
+------------------------------------------------------------------------------------------------
+| Id  | Operation			| Name	       | Rows  | Bytes | Cost (%CPU)| Time     |
+------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		|	       |   462 | 18480 |    31	(13)| 00:00:01 |
+|   1 |  SORT ORDER BY			|	       |   462 | 18480 |    31	(13)| 00:00:01 |
+|   2 |   HASH GROUP BY 		|	       |   462 | 18480 |    31	(13)| 00:00:01 |
+|*  3 |    HASH JOIN			|	       |   462 | 18480 |    29	 (7)| 00:00:01 |
+|   4 |     MERGE JOIN			|	       |    60 |  1620 |     6	(17)| 00:00:01 |
+|   5 |      TABLE ACCESS BY INDEX ROWID| CUSTOMER     |    40 |   680 |     2	 (0)| 00:00:01 |
+|   6 |       INDEX FULL SCAN		| SYS_C007168  |    40 |       |     1	 (0)| 00:00:01 |
+|*  7 |      SORT JOIN			|	       |    60 |   600 |     4	(25)| 00:00:01 |
+|   8 |       TABLE ACCESS FULL 	| LOAN	       |    60 |   600 |     3	 (0)| 00:00:01 |
+|*  9 |     TABLE ACCESS FULL		| LOAN_PAYMENT |   462 |  6006 |    22	 (0)| 00:00:01 |
+------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("LP"."LOAN_ID"="L"."LOAN_ID")
+   7 - access("L"."CUSTOMER_ID"="C"."CUSTOMER_ID")
+       filter("L"."CUSTOMER_ID"="C"."CUSTOMER_ID")
+   9 - filter("LP"."LATE_FEE">0)
+============================================================
+TASK 10 - EXPLAIN PLAN AFTER THE COVERING INDEXES
+============================================================
+
+Plan hash value: 1450299473
+
+----------------------------------------------------------------------------------------------
+| Id  | Operation	    | Name		     | Rows  | Bytes | Cost (%CPU)| Time     |
+----------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT    |			     |	 462 | 18480 |	   8  (38)| 00:00:01 |
+|   1 |  SORT ORDER BY	    |			     |	 462 | 18480 |	   8  (38)| 00:00:01 |
+|   2 |   HASH GROUP BY     |			     |	 462 | 18480 |	   8  (38)| 00:00:01 |
+|*  3 |    HASH JOIN	    |			     |	 462 | 18480 |	   6  (17)| 00:00:01 |
+|*  4 |     HASH JOIN	    |			     |	  60 |	1620 |	   3  (34)| 00:00:01 |
+|   5 |      INDEX FULL SCAN| IDX_CUST_OVERDUE_COVER |	  40 |	 680 |	   1   (0)| 00:00:01 |
+|   6 |      INDEX FULL SCAN| IDX_LOAN_OVERDUE_COVER |	  60 |	 600 |	   1   (0)| 00:00:01 |
+|*  7 |     INDEX RANGE SCAN| IDX_LP_OVERDUE_COVER   |	 462 |	6006 |	   3   (0)| 00:00:01 |
+----------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("LP"."LOAN_ID"="L"."LOAN_ID")
+   4 - access("L"."CUSTOMER_ID"="C"."CUSTOMER_ID")
+   7 - access("LP"."LATE_FEE">0 AND "LP"."LATE_FEE" IS NOT NULL)
+============================================================
+TASK 10 - REPORT RESULT
+============================================================
+
+	 36 Khaled Alhassan			   36	    50000		  10		1750 2026-12-22
+	 16 Khaled Alhassan			   16	    50000		  10		1750 2026-12-15
+	 20 Maya Nasser 			   20	    50000		  10		1750 2026-11-17
+	 40 Maya Nasser 			   40	    50000		  10		1750 2026-11-24
+	  8 Youssef Haddad			   48	    50000		   9		1625 2026-10-06
+	  8 Youssef Haddad			    8	    50000		   9		1625 2026-09-22
+	 24 Lina Sleiman			   24	    50000		   9		1625 2026-10-27
+	 32 Omar Khatib 			   32	    50000		   9		1625 2026-09-01
+	  4 Lina Sleiman			    4	    50000		   9		1525 2026-10-20
+	 28 Youssef Haddad			   28	    50000		   9		1525 2026-09-29
+	  4 Lina Sleiman			   44	    50000		   9		1525 2026-11-03
+	 12 Omar Khatib 			   12	    50000		   9		1525 2026-08-25
+	  1 Ahmad Alhassan			   41	    50000		  10		1500 2026-11-17
+	 37 Hala Khatib 			   37	    50000		  10		1500 2026-12-15
+	 17 Hala Khatib 			   17	    50000		  10		1500 2026-12-08
+	  9 Rania Sleiman			    9	    50000		   9		1400 2026-09-15
+	  1 Ahmad Alhassan			    1	    50000		   9		1400 2026-11-10
+	 33 Sara Haddad 			   33	    50000		   9		1400 2026-08-25
+	  9 Rania Sleiman			   49	    50000		   9		1400 2026-09-29
+	 25 Nour Nasser 			   25	    50000		   9		1400 2026-10-20
+	  5 Nour Nasser 			    5	    50000		   9		1300 2026-10-13
+	 13 Sara Haddad 			   13	    50000		   9		1300 2026-08-18
+	 29 Rania Sleiman			   29	    50000		   9		1300 2026-09-22
+	  5 Nour Nasser 			   45	    50000		   9		1300 2026-10-27
+	 21 Ahmad Alhassan			   21	    50000		   9		1300 2026-11-17
+	 18 Youssef Haddad			   18	    50000		  10		1250 2026-12-01
+	 38 Youssef Haddad			   38	    50000		  10		1250 2026-12-08
+	  2 Omar Khatib 			    2	    50000		   9		1175 2026-11-03
+	 10 Maya Nasser 			   10	    50000		   9		1175 2026-09-08
+	 10 Maya Nasser 			   50	    50000		   9		1175 2026-09-22
+	 26 Khaled Alhassan			   26	    50000		   9		1175 2026-10-13
+	  2 Omar Khatib 			   42	    50000		   9		1175 2026-11-17
+	 34 Lina Sleiman			   34	    50000		   9		1175 2026-08-18
+	 30 Maya Nasser 			   30	    50000		   9		1075 2026-09-15
+	 14 Lina Sleiman			   14	    50000		   9		1075 2026-08-11
+	  6 Khaled Alhassan			   46	    50000		   9		1075 2026-10-20
+	 22 Omar Khatib 			   22	    50000		   9		1075 2026-11-10
+	  6 Khaled Alhassan			    6	    50000		   9		1075 2026-10-06
+	 39 Rania Sleiman			   39	    50000		  10		1000 2026-12-01
+	 15 Nour Nasser 			   15	    50000		  10		1000 2026-12-22
+	 19 Rania Sleiman			   19	    50000		  10		1000 2026-11-24
+	 11 Ahmad Alhassan			   11	    50000		   9		 950 2026-09-01
+	 35 Nour Nasser 			   35	    50000		   9		 950 2026-08-11
+	  3 Sara Haddad 			   43	    50000		   9		 950 2026-11-10
+	  3 Sara Haddad 			    3	    50000		   9		 950 2026-10-27
+	 27 Hala Khatib 			   27	    50000		   9		 950 2026-10-06
+	  7 Hala Khatib 			    7	    50000		   9		 850 2026-09-29
+	 23 Sara Haddad 			   23	    50000		   9		 850 2026-11-03
+	 31 Ahmad Alhassan			   31	    50000		   9		 850 2026-09-08
+	  7 Hala Khatib 			   47	    50000		   9		 850 2026-10-13
+
+OBJECT_TYPE		   CNT
+------------------- ----------
+FUNCTION		     1
+INDEX			    24
+PACKAGE 		     1
+PACKAGE BODY		     1
+PROCEDURE		     2
+SEQUENCE		    10
+TABLE			    11
+TRIGGER 		    13
+VIEW			     1
+
+9 rows selected.
+
+
+no rows selected
+
+
+T		   N
+--------- ----------
+AUDIT_LOG	  12
+
+1 row selected.
+

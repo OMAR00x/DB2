@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شرح مشروع DB2 - Oracle 11g XE - كامل</title>
+<style>
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f8;color:#1c2430;line-height:1.9;margin:0;padding:24px}
+  .wrap{max-width:1050px;margin:auto;background:#fff;padding:34px 42px;border-radius:14px;box-shadow:0 2px 18px rgba(0,0,0,.08)}
+  h1{color:#0b4f6c;border-bottom:4px solid #0b4f6c;padding-bottom:10px;font-size:30px}
+  h2{color:#0b4f6c;background:#e8f3f8;padding:8px 14px;border-radius:8px;margin-top:44px;font-size:23px}
+  h3{color:#12506b;margin-top:28px;font-size:19px;border-right:5px solid #1b7f9e;padding-right:10px}
+  h4{color:#333;margin-bottom:6px}
+  code{font-family:Consolas,"Courier New",monospace;background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:14px;direction:ltr;unicode-bidi:embed}
+  pre{font-family:Consolas,"Courier New",monospace;background:#0f1720;color:#e6edf3;padding:14px 16px;border-radius:9px;direction:ltr;text-align:left;overflow-x:auto;line-height:1.55;font-size:13.5px;white-space:pre}
+  pre .c{color:#8aa4b8}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid #c9d4dc;padding:7px 9px;text-align:right;vertical-align:top}
+  th{background:#dfeef5;color:#0b3c52}
+  tr:nth-child(even) td{background:#f7fafc}
+  .box{background:#f1f8e9;border-right:5px solid #4c9a2a;padding:10px 14px;border-radius:7px;margin:14px 0}
+  .warn{background:#fff5e6;border-right:5px solid #d98b00;padding:10px 14px;border-radius:7px;margin:14px 0}
+  .info{background:#e9f5fb;border-right:5px solid #1b7f9e;padding:10px 14px;border-radius:7px;margin:14px 0}
+  .bad{background:#fdecec;border-right:5px solid #c0392b;padding:10px 14px;border-radius:7px;margin:14px 0}
+  ul,ol{padding-right:24px}
+  li{margin:4px 0}
+  .toc a{color:#0b4f6c;text-decoration:none}
+  .toc li{margin:3px 0}
+  .small{font-size:13px;color:#5a6b78}
+  .ok{color:#1d7a2e;font-weight:bold}
+  .no{color:#b3261e;font-weight:bold}
+  .ltr{direction:ltr;text-align:left;unicode-bidi:embed;font-family:Consolas,monospace;font-size:13.5px}
+  hr{border:0;border-top:1px solid #dbe4ea;margin:28px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>شرح مشروع DB2 كامل — Oracle 11g XE</h1>
+<p class="small">جامعة AIU — وظيفة عملية قواعد المعطيات 2. هذا الملف يشرح كل نقطة، وكل أمر، وسبب استخدامه، ونتيجة التجربة الفعلية، وكيف تفتح المشروع وتجرب بنفسك. كل شيء <b>منفَّذ ومُجرَّب</b> على جهازك بتاريخ 2026-12-22.</p>
+
+<div class="box">
+<b>الخلاصة بجملتين:</b> قاعدة البيانات جاهزة وفيها كل الجزء الأول (مستخدم <code>homeworku</code> + الجداول + الصلاحيات) وكل الجزء الثاني (11 جدول + بيانات + دوال وإجراءات ومحفزات وفهارس وتقارير). ما في أي <b>import</b> عليك تعمله — كل شي شغّال على الكمبيوتر مباشرة. أنت فقط تفتح SQL Developer وتتصل بحساب <code>homeworku</code> وتشغّل الاستعلامات أو السكربتات.
+</div>
+
+<h2 id="toc">المحتويات</h2>
+<ul class="toc">
+  <li><a href="#start">1) كيف تفتح المشروع وتجرب (خطوة بخطوة)</a></li>
+  <li><a href="#part1">2) شرح الجزء الأول — المهام 1 إلى 9</a></li>
+  <li><a href="#schema">3) الجزء الثاني — فهم المخطط (الجداول والعلاقات)</a></li>
+  <li><a href="#part2">4) شرح مهام الجزء الثاني 1 إلى 11 بالأكواد والنتائج</a></li>
+  <li><a href="#errors">5) الأخطاء التي صادفتنا وحلولها</a></li>
+  <li><a href="#files">6) قائمة الملفات في المشروع</a></li>
+  <li><a href="#interview">7) أسئلة متوقعة في المقابلة مع أجوبة قصيرة</a></li>
+</ul>
+
+<!-- ==================================================================== -->
+<h2 id="start">1) كيف تفتح المشروع وتجرب</h2>
+
+<h3>أ) الخدمات (صارت تشتغل لحالها)</h3>
+<p>كانت خدمتا <code>OracleServiceXE</code> و<code>OracleXETNSListener</code> نوع تشغيلهما Manual، فنغيّرهما إلى <b>Automatic</b>. صاروا يشتغلوا تلقائياً عند تشغيل الكمبيوتر، وما تحتاج تفتح <code>services.msc</code> كل مرة. أول دقيقة بعد الإقلاع انتظر شوي لأن أوراكل يحتاج حوالي 30–60 ثانية ليجهز. إذا صار خطأ <code>ORA-12505</code> معناها الخدمة لسا ما خلصت إقلاع — انتظر دقيقة وجرب Connect مرة ثانية.</p>
+
+<h3>ب) فتح SQL Developer والاتصال</h3>
+<ol>
+  <li>شغّل <code>D:\University\sqldeveloper\sqldeveloper.exe</code>.</li>
+  <li>في القائمة اليسرى (Connections) عندك اتصالات قديمة مثل <code>OMAR</code> و<code>MYUSER</code>. بدنا اتصال لمستخدم المشروع.</li>
+  <li>اضغط علامة <b>+</b> لإنشاء اتصال جديد واملأ:
+    <table>
+      <tr><th>الحقل</th><th>القيمة</th></tr>
+      <tr><td>Name</td><td>homeworku</td></tr>
+      <tr><td>Username</td><td>homeworku</td></tr>
+      <tr><td>Password</td><td>Homework_2026 (حساسة لحالة الأحرف)</td></tr>
+      <tr><td>Hostname</td><td>localhost</td></tr>
+      <tr><td>Port</td><td>1521</td></tr>
+      <tr><td>SID / Service name</td><td>اختَر <b>SID</b> واكتب <code>xe</code> (مش Service name)</td></tr>
+    </table>
+  </li>
+  <li>اضغط <b>Test</b> ثم <b>Connect</b>. إذا ظهر Success فأنت داخل.</li>
+</ol>
+
+<h3>ج) كيف تشغّل الاستعلامات والسكربتات</h3>
+<ul>
+  <li><b>Ctrl+Enter</b> = تنفيذ الاستعلام المحدد فقط (يفيدك للـ SELECT).</li>
+  <li><b>F5</b> = Run Script: يشغّل ملف كامل. افتح الملف من File → Open، ومن قائمة الاتصال بالأعلى اختَر <code>homeworku</code>.</li>
+  <li>كل ملفات المشروع موجودة في <code>D:\DB2\sql</code> و<code>D:\DB2\sql\part2</code> (انظر قسم الملفات).</li>
+</ul>
+
+<h3>د) هل أعمل import أو شيء؟</h3>
+<p><b>لا.</b> قاعدة البيانات عندك (Oracle XE) فيها كل الكائنات بالفعل: مساحات الجداول، المستخدم، الجداول، البيانات، الدوال، المحفزات، الفهارس. ما تحتاج <code>impdp</code> ولا import. الـ import/export موجود فقط لمهمة 9 (نسخة احتياطية) أو إذا نقلت المشروع لكمبيوتر ثاني.</p>
+<ul>
+  <li>لإعادة تشغيل الجزء الثاني كامل (يفضي ثم ينشئ ويعيد الاختبارات): افتح <code>sql\part2\run_all_XE.sql</code> واعمل F5 وأنت متصل بـ <code>homeworku</code>. <span class="warn">هذا السكربت يحذف جداول الجزء الثاني ويعيد إنشاءها؛ لا يمس الجزء الأول.</span></li>
+  <li>إذا بدك تعيد الجزء الأول من الصفر: اتصل كـ <code>SYSTEM</code> أو <code>SYSDBA</code>، شغّل <code>sql\00_drop_all.sql</code> (يحذف المستخدم homeworku وكل شيء)، ثم شغّل بالترتيب <code>01_tablespace.sql</code> … <code>09_backup.sql</code>. بعدها شغّل <code>sql\part2\00_grants_homeworku.sql</code> كـ SYSTEM، ثم <code>run_all_XE.sql</code> كـ homeworku.</li>
+  <li>لاختبار المهام 1–7 بسرعة: شغّل <code>sql\part2\13_tests.sql</code> (F5) وهو يطبع النتائج ورسائل النجاح/الرفض.</li>
+</ul>
+
+<div class="info">
+<b>أسماء الملفات المهمة:</b> الجزء الأول <code>01_tablespace.sql</code> … <code>09_backup.sql</code>. الجزء الثاني: <code>02_schema.sql</code> (الجداول)، <code>03_seed_data.sql</code> (البيانات)، <code>04</code> الدالة، <code>05</code> إجراء التحويل، <code>06</code> إجراء البطاقة، <code>07</code> محفز البطاقة، <code>08</code> محفز دفعات القرض، <code>09</code> المنظور + INSTEAD OF، <code>10</code> + <code>11</code> سجل التدقيق JSON، <code>12</code> الفهارس النقطية (Enterprise)، <code>12b</code> بديل XE، <code>13</code> الاختبارات، <code>14</code> تحسين الاستعلام 9، <code>15</code> تقرير المتأخرات وتحسينه، <code>16</code> عرض الـ deadlock.
+</div>
+
+<!-- ==================================================================== -->
+<h2 id="part1">2) شرح الجزء الأول — المهام 1 إلى 9</h2>
+<p class="small">هذه المهام تُنفَّذ بحساب إداري (SYSTEM أو SYSDBA). نُفِّذت كلها وتحقّقنا من النتيجة.</p>
+
+<h3>المهمة 1: مساحة جداول (Tablespace) باسم homeworkts</h3>
+<p><b>المطلوب:</b> حجم 1000 MB، من 3 ملفات بيانات Datafile، مع تفعيل التمدد التلقائي بزيادة 10 MB حتى حد أقصى 2000 MB.</p>
+<pre>
+CREATE TABLESPACE homeworkts
+  DATAFILE
+    'D:\University\oraclexe\app\oracle\oradata\XE\homeworkts01.dbf' SIZE 334M
+      AUTOEXTEND ON NEXT 10M MAXSIZE 2000M,
+    'D:\University\oraclexe\app\oracle\oradata\XE\homeworkts02.dbf' SIZE 333M
+      AUTOEXTEND ON NEXT 10M MAXSIZE 2000M,
+    'D:\University\oraclexe\app\oracle\oradata\XE\homeworkts03.dbf' SIZE 333M
+      AUTOEXTEND ON NEXT 10M MAXSIZE 2000M
+  LOGGING
+  EXTENT MANAGEMENT LOCAL AUTOALLOCATE
+  SEGMENT SPACE MANAGEMENT AUTO;
+</pre>
+<ul>
+  <li><b>ليش 334+333+333؟</b> المجموع 1000 MB بالضبط، وكلها أعداد صحيحة لأن أوراكل تخزّن حجم الملف بمضاعفات البلوك (8KB عندنا، والقيمة تُقرَّب لأعلى مضاعف).</li>
+  <li><b>AUTOEXTEND ON NEXT 10M MAXSIZE 2000M</b>: إذا امتلأ الملف يزيد 10 MB تلقائياً، لكن ما يتجاوز 2000 MB.</li>
+  <li><b>LOGGING</b>: تسجيل التغييرات في redo log (يسمح بالاسترجاع). <b>EXTENT MANAGEMENT LOCAL AUTOALLOCATE</b>: إدارة المساحات محلياً داخل الـ tablespace والحجم يُدار تلقائياً. <b>SEGMENT SPACE MANAGEMENT AUTO</b>: إدارة المساحة الحرة للجداول تلقائياً بـ bitmap (هذه bitmap داخلية خاصة بالمساحة، غير فهارس Bitmap).</li>
+  <li><b>النتيجة الفعلية:</b> ظهرت 3 ملفات في <code>D:\University\...\oradata\XE\</code> (HOMEWORKTS01.DBF، 02، 03)، الحجم الكلي 1000 MB، <code>AUTOEXTENSIBLE=YES</code>، <code>MAX_MB=2000</code>، <code>NEXT_MB=10</code>.</li>
+  <li><b>للتحقق:</b> الاستعلام في نهاية <code>01_tablespace.sql</code> من <code>DBA_DATA_FILES</code>.</li>
+</ul>
+
+<h3>المهمة 2: فحص ملفات التحكم (Control Files) قبل فتح قاعدة البيانات لكل المستخدمين</h3>
+<p><b>الفكرة:</b> ملف التحكم هو أصغر ملفات قاعدة البيانات وأهمها؛ فيه بنية قاعدة البيانات (أسماء ملفات البيانات، الـ redo log، معلومات الـ checkpoint). لا يمكن لأوراكل أن يفتح قاعدة البيانات بدونه. عملية الإقلاع ثلاث مراحل:</p>
+<ol>
+  <li><b>NOMOUNT</b>: قراءة ملف الإعدادات (spfile) وتشغيل الذاكرة (SGA) — بدون فتح أي ملف بيانات.</li>
+  <li><b>MOUNT</b>: فتح ملف التحكم وقراءته. هنا نقدر نفحصه <b>قبل</b> أن يُفتح للجميع.</li>
+  <li><b>OPEN</b>: فتح ملفات البيانات والـ redo log، فيقدر المستخدمون يتصلوا.</li>
+</ol>
+<pre>
+STARTUP NOMOUNT;
+SHOW PARAMETER control_files;
+ALTER DATABASE MOUNT;
+SELECT name, status, is_recovery_dest_file, block_size, file_size_blks
+FROM   v$controlfile;
+SELECT type, records_total, records_used
+FROM   v$controlfile_record_section;
+</pre>
+<p><b>ليش هذه الطريقة؟</b> قبل NOMOUNT ما في instance ليقرأ منه، وبعد OPEN صار في مستخدمون. مرحلة MOUNT هي الفترة التي يكون فيها ملف التحكم مفتوحاً لكن قاعدة البيانات غير مفتوحة. وأيضاً <code>SHOW PARAMETER control_files</code> يعرض مكان الملف من ملف الإعدادات بدون الحاجة لفتحه.</p>
+<p><b>النتيجة الفعلية على جهازنا:</b> ملف تحكم واحد: <code>D:\University\oraclexe\app\oracle\oradata\XE\CONTROL.DBF</code>، block_size = 16384، file_size_blks = 594. سجلات قسم DATAFILE المستخدمة = 7، وقسم TABLESPACE = 7. (نسخة XE عندك تستخدم ملف تحكم واحد؛ ومجموعات redo الفعلية مجموعتان: 50MB لكل واحدة).</p>
+<p class="small">ملفاتنا: <code>02_controlfiles.sql</code>. وأمر إضافي مفيد: <code>ALTER DATABASE BACKUP CONTROLFILE TO TRACE;</code> يكتب نسخة نصية من أوامر إعادة إنشاء ملف التحكم.</p>
+
+<h3>المهمة 3: الاستعلام عن الحجم الفعلي المخصص حالياً لكل مكون من مكونات الذاكرة</h3>
+<p><b>الفكرة:</b> عندنا <code>MEMORY_TARGET = 1 GB</code> (1073741824 بايت)، وهذا يعني إدارة تلقائية للذاكرة بين SGA (ذاكرة مشتركة لكل الجلسات) وPGA (ذاكرة خاصة لكل عملية/جلسة).</p>
+<pre>
+-- الحجم الكلي الحالي
+SELECT name, ROUND(bytes/1024/1024, 2) AS size_mb
+FROM   v$sgainfo
+ORDER  BY bytes DESC;
+
+-- المكونات الديناميكية الحالية
+SELECT component, ROUND(current_size/1024/1024, 2) AS current_mb
+FROM   v$memory_dynamic_components
+WHERE  current_size > 0
+ORDER  BY current_size DESC;
+
+-- PGA
+SELECT name, ROUND(value/1024/1024, 2) AS size_mb
+FROM   v$pgastat
+WHERE  name IN ('aggregate PGA target parameter','total PGA allocated',
+                'maximum PGA allocated','total PGA inuse');
+</pre>
+<p><b>ليش نستخدم V$SGAINFO و V$MEMORY_DYNAMIC_COMPONENTS؟</b> لأن V$SGAINFO يعطي الحدود والأحجام الأساسية لمكونات SGA (Buffer Cache, Shared Pool, Redo Buffers…) بشكل ثابت، وV$MEMORY_DYNAMIC_COMPONENTS يعطي الحجم <b>الحالي</b> للمكونات القابلة للتغيير تلقائياً.</p>
+<p><b>النتائج الفعلية:</b> memory_target = 1 GB (1073741824). توزيع الذاكرة: Maximum SGA Size 1019.4 MB، Buffer Cache 368 MB، Shared Pool 212 MB، Shared IO Pool 92 MB، Redo Buffers 5.3 MB، Large Pool 8 MB، Streams Pool 8 MB، Java Pool 4 MB، Fixed SGA 2.2 MB، Free SGA Memory Available 412 MB. أي أن أوراكل تحجز حتى 1GB للذاكرة وتوزّعها ديناميكياً.</p>
+
+<h3>المهمة 4: Temporary Tablespace بحجم 200 MB وجعله الافتراضي لقاعدة البيانات</h3>
+<pre>
+CREATE TEMPORARY TABLESPACE homeworktemp
+  TEMPFILE 'D:\University\oraclexe\app\oracle\oradata\XE\homeworktemp01.dbf'
+  SIZE 200M
+  AUTOEXTEND OFF;
+
+ALTER DATABASE DEFAULT TEMPORARY TABLESPACE homeworktemp;
+</pre>
+<p><b>ليش؟</b> مساحة الجداول المؤقتة تُستخدم للفرز (SORT) والـ hash joins والجداول المؤقتة وعمليات الـ PL/SQL الكبيرة. جعلها الافتراضية يعني أي عملية تحتاج مؤقتاً أو أي مستخدم جديد يستخدم <code>homeworktemp</code> بدل <code>TEMP</code>.</p>
+<p><b>النتيجة:</b> الملف <code>HOMEWORKTEMP01.DBF</code> حجمه 200 MB، و<code>DEFAULT_TEMP_TABLESPACE</code> = <code>HOMEWORKTEMP</code>. (المهمة 6 استخدمناها أيضاً كـ TEMPORARY TABLESPACE للمستخدم.)</p>
+
+<h3>المهمة 5: Profile باسم homeworkpf</h3>
+<pre>
+ALTER SYSTEM SET RESOURCE_LIMIT = TRUE SCOPE = BOTH;
+
+CREATE PROFILE homeworkpf LIMIT
+  PASSWORD_LIFE_TIME     30
+  FAILED_LOGIN_ATTEMPTS  3
+  PASSWORD_LOCK_TIME     1
+  IDLE_TIME              15
+  SESSIONS_PER_USER      6;
+</pre>
+<ul>
+  <li><b>PASSWORD_LIFE_TIME 30</b>: كلمة المرور تنتهي بعد 30 يوماً وتُجبر على تغييرها.</li>
+  <li><b>FAILED_LOGIN_ATTEMPTS 3</b>: بعد 3 محاولات كلمة مرور خاطئة متتالية يُقفل الحساب.</li>
+  <li><b>PASSWORD_LOCK_TIME 1</b>: مدة القفل يوم واحد (القيمة عدد أيام).</li>
+  <li><b>IDLE_TIME 15</b>: إذا بقيت الجلسة خاملة 15 دقيقة تُقطع.</li>
+  <li><b>SESSIONS_PER_USER 6</b>: لا يفتح المستخدم أكثر من 6 جلسات متزامنة.</li>
+  <li><b>ليش ALTER SYSTEM SET RESOURCE_LIMIT=TRUE؟</b> قيود الجلسات ووقت الخمول (IDLE_TIME, SESSIONS_PER_USER) لا تُطبَّق إلا إذا كان <code>RESOURCE_LIMIT</code> مفعلاً على مستوى النظام. افتراضياً كان FALSE.</li>
+</ul>
+<p><b>النتيجة:</b> تحققنا من <code>DBA_PROFILES</code>: القيم الخمس ظهرت كما هي بالضبط.</p>
+
+<h3>المهمة 6: مستخدم homeworku</h3>
+<pre>
+CREATE USER homeworku IDENTIFIED BY "Homework_2026"
+  DEFAULT TABLESPACE homeworkts
+  TEMPORARY TABLESPACE homeworktemp
+  QUOTA 100M ON homeworkts
+  PROFILE homeworkpf;
+
+GRANT CREATE SESSION, CREATE TABLE TO homeworku;
+</pre>
+<ul>
+  <li><b>DEFAULT TABLESPACE homeworkts</b>: كل جدول/فهرس ينشئه homeworku يُخزَّن هناك.</li>
+  <li><b>QUOTA 100M ON homeworkts</b>: أقصى مساحة يمكنه استهلاكها 100 MB (هذا حصة مساحة، وليس حجم ابتدائي).</li>
+  <li><b>PROFILE homeworkpf</b>: ربطنا القيود التي أنشأناها به.</li>
+  <li><b>GRANT CREATE SESSION, CREATE TABLE</b>: فقط السماح بالاتصال وإنشاء الجداول. <b>ليش فقط؟</b> لأن المطلوب كان "إنشاء جداول فقط"؛ أي شيء آخر (مثل إنشاء View) يجب أن يفشل — وأثبتنا ذلك لاحقاً.</li>
+  <li><b>ليش كلمة المرور بين علامتي تنصيص؟</b> لأنها تحتوي على حرف صغير/كبير و<code>_</code>، والتنصيص يجعلها حساسة لحالة الأحرف كما هي.</li>
+</ul>
+<p><b>النتيجة:</b> <code>DBA_USERS</code>: default_tablespace = HOMEWORKTS، temporary_tablespace = HOMEWORKTEMP، profile = HOMEWORKPF. <code>DBA_TS_QUOTAS</code>: quota = 100 MB. الصلاحيات: CREATE SESSION, CREATE TABLE.</p>
+
+<h3>المهمة 7: الدور (Role) homework_role واختبار الصلاحيات</h3>
+<pre>
+CREATE ROLE homework_role;
+GRANT CREATE SESSION TO homework_role;
+
+-- Oracle 11g يرفض: GRANT CREATE INDEX TO homework_role  -> ORA-00990
+-- لذلك نستخدم CREATE ANY INDEX (الذي يسمح بإنشاء فهارس)
+GRANT CREATE ANY INDEX TO homework_role;
+
+-- صلاحيات قراءة وإدخال وتعديل وحذف على جدول تبع حساب ثاني
+GRANT SELECT, INSERT, UPDATE, DELETE ON myuser.emp TO homework_role;
+
+GRANT homework_role TO homeworku;
+</pre>
+<p><b>ليش دور بدل منح الصلاحيات مباشرة؟</b> الدور يجمّع الصلاحيات في اسم واحد يسهل منحها وسحبها من عدة مستخدمين.</p>
+<div class="warn">
+<b>ملاحظة مهمة (ORA-00990):</b> في Oracle 11g ليست هناك صلاحية نظام اسمها <code>CREATE INDEX</code> يمكن منحها لدور؛ الصلاحية الموجودة هي <code>CREATE ANY INDEX</code> (إنشاء فهرس في أي مخطط). فاستخدمناها. عملياً هذا يعطي المستخدم قدرة أوسع، لكن لمتطلبات المشروع هو الحل المتاح في 11g.
+</div>
+<p><b>الاختبار الفعلي (بحساب homeworku):</b></p>
+<table>
+  <tr><th>العملية</th><th>النتيجة</th></tr>
+  <tr><td>إنشاء جدول <code>t_test</code></td><td class="ok">نجح (CREATE TABLE)</td></tr>
+  <tr><td>إنشاء فهرس <code>ix_t_test</code> على الجدول</td><td class="ok">نجح (عبر homework_role)</td></tr>
+  <tr><td><code>SELECT * FROM myuser.emp</code></td><td class="ok">نجح</td></tr>
+  <tr><td><code>INSERT INTO myuser.emp ...</code> ثم ROLLBACK</td><td class="ok">نجح</td></tr>
+  <tr><td><code>CREATE VIEW v_test AS SELECT ...</code></td><td class="no">فشل ORA-01031: insufficient privileges — وهذا المطلوب لإثبات أن الصلاحيات محدودة</td></tr>
+</table>
+
+<h3>المهمة 8: إجبار Oracle على الانتقال من Redo Log الحالي إلى التالي + عرض الحالة</h3>
+<pre>
+ALTER SYSTEM SWITCH LOGFILE;
+ALTER SYSTEM CHECKPOINT;
+
+SELECT group#, thread#, sequence#, ROUND(bytes/1024/1024) AS size_mb,
+       members, archived, status, first_time
+FROM   v$log
+ORDER  BY group#;
+
+SELECT group#, status, type, member FROM v$logfile ORDER BY group#;
+</pre>
+<p><b>ليش؟</b> أوراكل يكتب التغييرات في redo log قبل أن تُكتب على ملفات البيانات. عندما يمتلئ ملف أو ننفذ SWITCH LOGFILE، ينتقل إلى مجموعة أخرى (LGWR) ويصبح الملف القديم INACTIVE بعد checkpoint. <code>CHECKPOINT</code> يجبر DBWn على كتابة التغييرات إلى ملفات البيانات، فيصبح الملف القديم قابلاً لإعادة الاستخدام.</p>
+<p><b>النتيجة الفعلية:</b> مجموعتان: Group 1 (sequence 47، INACTIVE) وGroup 2 (sequence 48، CURRENT)، حجم كل مجموعة 50 MB، عضو واحد لكل مجموعة، والملفات داخل <code>FAST_RECOVERY_AREA\XE\ONLINELOG</code>. بعد SWITCH صار الـ sequence الحالي 48 بدل 47 — أي انتقل فعلاً للمجموعة التالية.</p>
+
+<h3>المهمة 9: النسخ الاحتياطي لكامل عناصر حساب homeworku مع log</h3>
+<p><b>الفكرة:</b> نستخدم Data Pump Export (الأداة <code>expdp</code>) لتصدير كل كائنات مخطط homeworku (جداول، بيانات، قيود، فهارس، محفزات، views، packages، procedures، sequences) إلى ملف dump مع ملف log.</p>
+<pre>
+-- في SQL (مرة واحدة كـ SYSTEM): إنشاء Directory object يشير لمجلد على القرص
+CREATE OR REPLACE DIRECTORY backup_dir AS 'D:\DB2\backup';
+
+-- في موجه الأوامر (cmd) وليس داخل SQL Developer:
+set ORACLE_HOME=D:\University\oraclexe\app\oracle\product\11.2.0\server
+set ORACLE_SID=XE
+"%ORACLE_HOME%\bin\expdp.exe" "/ as sysdba" SCHEMAS=homeworku ^
+  DIRECTORY=backup_dir DUMPFILE=homeworku_20261222.dmp LOGFILE=homeworku_backup.log
+</pre>
+<ul>
+  <li><b>ليش expdp وليس مجرد نسخ الملفات؟</b> لأن expdp يقرأ قاعدة البيانات منطقياً (بما فيها البيانات والكود) ويخرجها بشكل متسق يمكن استرجاعه بـ <code>impdp</code> حتى على جهاز/إصدار آخر.</li>
+  <li><b>ليش Directory object؟</b> لأن expdp يعمل على السيرفر (Oracle Server) ويحتاج مساراً مسجلاً داخل قاعدة البيانات؛ لا يكفي مسار في جهاز العميل.</li>
+  <li><b>النتيجة الفعلية:</b> تم التصدير بنجاح. الملفات موجودة الآن في <code>D:\DB2\backup</code>:
+    <ul>
+      <li><code>HOMEWORKU_20261222.DMP</code> — حجمه حوالي 1.2 MB.</li>
+      <li><code>homeworku_backup.log</code> — سجل العملية (فيه الجداول المصدَّرة وعدد صفوفها ووقت النجاح).</li>
+    </ul>
+  </li>
+  <li>أمثلة أعداد الصفوف في السجل: LOAN_PAYMENT 9458 صفاً، ACCOUNT 60، CUSTOMER 40، LOAN 60، TRANSACTION 203، AUDIT_LOG 12.</li>
+  <li><b>للاسترجاع لاحقاً:</b> <code>impdp "/ as sysdba" SCHEMAS=homeworku DIRECTORY=backup_dir DUMPFILE=homeworku_20261222.dmp LOGFILE=restore.log</code>.</li>
+</ul>
+
+<div class="info"><b>المهمة 10 من صفحة 2:</b> "بناء بنية البيانات المطلوبة ضمن schema المستخدم السابق" — هذا هو الجزء الثاني كله، المشروح في القسم القادم.</div>
+
+<!-- ==================================================================== -->
+<h2 id="schema">3) الجزء الثاني — فهم المخطط (Bank Management System)</h2>
+
+<p><b>الفكرة العامة:</b> قاعدة بيانات بنك: عملاء، حسابات (والحساب يمكن أن يكون مشتركاً بين أكثر من عميل بنسبة ملكية)، فروع، موظفين، بطاقات مرتبطة بحسابات وعملاء، قروض ودفعات قروض، حركات مالية (إيداع/سحب/تحويل) قد تتم عبر بطاقة أو موظف أو مع عميل خارجي (بنك آخر).</p>
+
+<h3>أنواع الحركات Transaction_Type</h3>
+<p>مقيّدة بقيود CHECK بالقيم الثلاثة فقط: <code>'WITHDRAWAL'</code> (سحب)، <code>'TRANSFER'</code> (تحويل)، <code>'DEPOSIT'</code> (إيداع).</p>
+
+<h3>الجداول وأهم الأعمدة والعلاقات</h3>
+<table>
+  <tr><th>الجدول</th><th>المفتاح الأساسي</th><th>أعمدة مهمة</th><th>العلاقات (من المخطط)</th></tr>
+  <tr><td><b>BRANCH</b> (فرع)</td><td>BRANCH_ID</td><td>BRANCH_CODE, ADDRESS, PHONE</td><td>فرع واحد له موظفون كثيرون وحسابات كثيرة (1 إلى M)</td></tr>
+  <tr><td><b>EMPLOYEE</b> (موظف)</td><td>EMPLOYEE_ID</td><td>FIRST_NAME, LAST_NAME, POSITION</td><td>FK: BRANCH_ID. الموظف قد ينفّذ حركات كثيرة (0 إلى M)</td></tr>
+  <tr><td><b>CUSTOMER</b> (عميل)</td><td>CUSTOMER_ID</td><td>FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, ADDRESS, PHONE, EMAIL</td><td>له قروض وبطاقات كثيرة (1 إلى M)، وعملاء كثيرون يشتركون بحسابات كثيرة (M إلى M عبر CUSTOMER_ACCOUNT)</td></tr>
+  <tr><td><b>ACCOUNT</b> (حساب)</td><td>ACCOUNT_ID</td><td>ACCOUNT_NUMBER, ACCOUNT_TYPE, BALANCE, OPENING_DATE</td><td>FK: BRANCH_ID. الحساب ينتمي لفرع، ويمكن أن يشترك به أكثر من عميل؛ وله بطاقات ودفعات قروض وحركات كثيرة</td></tr>
+  <tr><td><b>CUSTOMER_ACCOUNT</b> (ربط عميل-حساب)</td><td>(CUSTOMER_ID, ACCOUNT_ID)</td><td>OWNERSHIP_SHARE (نسبة الملكية %)</td><td>يحل علاقة M إلى M بين العميل والحساب. مجموع نسب حساب مشترك = 100%</td></tr>
+  <tr><td><b>CARD</b> (بطاقة)</td><td>CARD_ID</td><td>CARD_NUMBER (فريد), CARD_TYPE, EXPIRATION_DATE, CVV_CODE, ISSUE_DATE, CARD_STATUS</td><td>FK: ACCOUNT_ID, CUSTOMER_ID. كل بطاقة تتبع حساباً وعميلاً</td></tr>
+  <tr><td><b>LOAN</b> (قرض)</td><td>LOAN_ID</td><td>LOAN_AMOUNT, INTEREST_RATE, TERM, APPLICATION_DATE, APPROVAL_STATUS</td><td>FK: CUSTOMER_ID. القرض للعميل، وله دفعات كثيرة</td></tr>
+  <tr><td><b>LOAN_PAYMENT</b> (دفعة قرض)</td><td>PAYMENT_ID</td><td>PAYMENT_DATE, PAYMENT_AMOUNT, REMAINING_BALANCE, PAYMENT_STATUS, LATE_FEE (قد يكون NULL), ACCOUNT_CUT_OFF_DATE</td><td>FK: LOAN_ID, CUSTOMER_ID, ACCOUNT_ID. الدفعة تتبع قرضاً وعميلاً وتُخصم من حساب</td></tr>
+  <tr><td><b>EXTERNAL_CUSTOMER</b> (عميل خارجي)</td><td>ECUSTOMER_ID</td><td>FIRST_NAME, LAST_NAME, BANK_NAME, IBAN_NUMBER, ACCOUNT_NUMBER</td><td>عميل في بنك آخر، قد ترتبط به حركات تحويل خارجية</td></tr>
+  <tr><td><b>TRANSACTION</b> (حركة)</td><td>TRANSACTION_ID</td><td>TRANSACTION_DATE, TRANSACTION_TYPE, AMOUNT, DESCRIPTION</td><td>FK اختيارية: SENDER_ACCOUNT_ID (الحساب المرسل)، RECEIVER_ACCOUNT_ID (المستقبل، قد يكون NULL)، ECUSTOMER_ID (قد يكون NULL)، CARD_ID (قد يكون NULL)، EMPLOYEE_ID (قد يكون NULL — ATM مثلاً)</td></tr>
+  <tr><td><b>AUDIT_LOG</b> (سجل التدقيق — إضافة المهمة 6)</td><td>AUDIT_ID</td><td>TABLE_NAME, OPERATION_TYPE, OPERATION_DATE, DB_USER, RECORD_KEY, OLD_VALUES (CLOB JSON), NEW_VALUES (CLOB JSON)</td><td>لا علاقات FK (جدول مستقل لسجل التغييرات)</td></tr>
+</table>
+
+<h3>البيانات التجريبية (Seed Data)</h3>
+<p>وُلِّدت ببرنامج PL/SQL لتكون قابلة للتكرار، وعدد الصفوف:</p>
+<table>
+  <tr><th>الجدول</th><th>عدد الصفوف</th><th>ملاحظات</th></tr>
+  <tr><td>BRANCH</td><td>5</td><td>فروع في دمشق، حلب، حمص، اللاذقية، حماة</td></tr>
+  <tr><td>EMPLOYEE</td><td>15</td><td>3 موظفين لكل فرع</td></tr>
+  <tr><td>CUSTOMER</td><td>40</td><td>عملاء بأسماء وإيميلات مختلفة</td></tr>
+  <tr><td>ACCOUNT</td><td>60</td><td>ACCOUNT_ID من 101 إلى 160؛ 101 رصيدها 6000، 102 رصيدها 4000، 103 رصيدها 50000، 104 رصيدها 20000 …</td></tr>
+  <tr><td>CUSTOMER_ACCOUNT</td><td>70</td><td>الحسابات 141–150 مشتركة بين عميلين بنسبة 60% و40% (لتوضيح العلاقة M:M)</td></tr>
+  <tr><td>CARD</td><td>40</td><td>البطاقات 1–8 فعّالة (ACTIVE)؛ 9, 18, 27, 36 محظورة (BLOCKED)؛ 10, 20, 30, 40 منتهية (EXPIRED)</td></tr>
+  <tr><td>LOAN</td><td>60</td><td>القروض 1–50 موافق عليها (APPROVED) وقيمتها 50000 لكل قرض؛ 51–55 قيد الدراسة؛ 56–60 مرفوضة</td></tr>
+  <tr><td>LOAN_PAYMENT</td><td>9456 تقريباً</td><td>لكل قرض من 1 إلى 50 حوالي 180–200 دفعة بقيمة 200، والرصيد المتبقي = 50000 − رقم الدفعة×200. كل دفعة رقمها من مضاعفات 20 تبدأ من 15 عليها LATE_FEE إيجابي (تأخير)</td></tr>
+  <tr><td>EXTERNAL_CUSTOMER</td><td>10</td><td>عملاء في بنوك أخرى</td></tr>
+  <tr><td>TRANSACTION</td><td>200</td><td>حركات تاريخية متنوعة (WITHDRAWAL, DEPOSIT, TRANSFER)</td></tr>
+</table>
+
+<p><b>ليش 9456 دفعة قرض؟</b> ليس للحفظ، بل لتكون الجداول كبيرة بما يكفي ليظهر الفرق بين خطة التنفيذ قبل الفهرس وبعده (Full Table Scan مكلف مقابل Index Range Scan رخيص). حجم المخطط كله صغير (حوالي 4 MB) ويقع ضمن حصة 100 MB.</p>
+
+<!-- ==================================================================== -->
+<h2 id="part2">4) شرح مهام الجزء الثاني 1 إلى 11</h2>
+
+<h3>1) دالة Function: صافي أرصدة العميل</h3>
+<p><b>المطلوب:</b> Function تعيد صافي أرصدة العميل = مجموع حصته من أرصدة حساباته − إجمالي المتبقي غير المسدد من قروضه. ثم استعلام يعيد رقم العميل واسمه وصافي رصيده.</p>
+<p><b>الفكرة:</b> العميل قد يملك أكثر من حساب، وقد يملك حصة (مثلاً 60%) في حساب مشترك، وقد يكون له أكثر من قرض. لذلك:</p>
+<ul>
+  <li>مجموع الأرصدة = <code>SUM(a.balance * ca.ownership_share / 100)</code> من ربط ACCOUNT مع CUSTOMER_ACCOUNT.</li>
+  <li>لكل قرض موافق عليه (APPROVED) نأخذ <b>آخر</b> <code>remaining_balance</code> من LOAN_PAYMENT (بحسب أحدث تاريخ ورقم دفعة)؛ إذا لم تكن هناك دفعات بعد يكون المتبقي = <code>loan_amount</code>.</li>
+  <li>الصافي = الأول − الثاني.</li>
+</ul>
+<pre>
+CREATE OR REPLACE FUNCTION fn_customer_net_balance (p_customer_id IN NUMBER)
+  RETURN NUMBER
+IS
+  v_total_balance    NUMBER := 0;
+  v_total_remaining  NUMBER := 0;
+  v_remaining        NUMBER;
+BEGIN
+  SELECT NVL(SUM(a.balance * ca.ownership_share / 100), 0)
+    INTO v_total_balance
+    FROM customer_account ca
+    JOIN account a ON a.account_id = ca.account_id
+   WHERE ca.customer_id = p_customer_id;
+
+  FOR r IN (SELECT loan_id, loan_amount FROM loan
+             WHERE customer_id = p_customer_id
+               AND approval_status = 'APPROVED') LOOP
+    BEGIN
+      SELECT remaining_balance INTO v_remaining
+        FROM (SELECT remaining_balance FROM loan_payment
+               WHERE loan_id = r.loan_id
+               ORDER BY payment_date DESC, payment_id DESC)
+       WHERE ROWNUM = 1;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN v_remaining := r.loan_amount;
+    END;
+    v_total_remaining := v_total_remaining + NVL(v_remaining, r.loan_amount);
+  END LOOP;
+
+  RETURN ROUND(v_total_balance - v_total_remaining, 2);
+END;
+</pre>
+<p><b>الاستعلام:</b></p>
+<pre>
+SELECT c.customer_id, c.first_name || ' ' || c.last_name AS full_name,
+       fn_customer_net_balance(c.customer_id) AS net_balance
+FROM   customer c ORDER BY c.customer_id;
+</pre>
+<p><b>نتيجة فعلية (قبل إجراء اختبارات الدفعات):</b> العميل 3 (Sara Haddad) صافي رصيده +38304.2 — حسابه 103 رصيده 50000، وله حصة 60% من الحساب المشترك 143، مقابل متبقي قروضه. والعميل 1 (Ahmad Alhassan) صافي رصيده −8801.8 — حسابه 101 (6000) + حصة 60% من الحساب 141، مقابل متبقي قرضيه (13800 + 10000). الأرقام منطقية: بعض العملاء موجبون وبعضهم سالبون.</p>
+<p><b>ليش نستخدم دالة؟</b> لأن المعادلة تُستخدم في أكثر من مكان ويمكن استدعاؤها داخل أي استعلام؛ نكتب المنطق مرة واحدة ونضمن نفس النتيجة.</p>
+
+<h3>2) إجراء Procedure: تحويل مالي داخلي بين حسابين</h3>
+<p><b>المطلوب:</b> يتحقق من صحة المبلغ، أن الحسابين مختلفان، يقفل سجل الحساب المرسل ويتأكد من وجوده وكفاية رصيده، يتأكد من وجود الحساب المستقبل، يخصم من المرسل ويضيف للمستقبل، ثم يسجل حركة TRANSFER في جدول TRANSACTION.</p>
+<pre>
+CREATE OR REPLACE PROCEDURE transfer_funds (
+  p_from_account_id IN NUMBER,
+  p_to_account_id   IN NUMBER,
+  p_amount          IN NUMBER,
+  p_description     IN VARCHAR2 DEFAULT NULL
+) IS
+  v_count NUMBER; v_first_id NUMBER; v_second_id NUMBER;
+  v_sender_bal account.balance%TYPE;
+BEGIN
+  IF p_amount IS NULL OR p_amount &lt;= 0 THEN
+    RAISE_APPLICATION_ERROR(-20001, 'Transfer amount must be greater than zero.');
+  END IF;
+  IF p_from_account_id = p_to_account_id THEN
+    RAISE_APPLICATION_ERROR(-20002, 'Sender and receiver accounts must be different.');
+  END IF;
+
+  SELECT COUNT(*) INTO v_count FROM account WHERE account_id = p_from_account_id;
+  IF v_count = 0 THEN RAISE_APPLICATION_ERROR(-20003, 'Sender account does not exist.'); END IF;
+  SELECT COUNT(*) INTO v_count FROM account WHERE account_id = p_to_account_id;
+  IF v_count = 0 THEN RAISE_APPLICATION_ERROR(-20005, 'Receiver account does not exist.'); END IF;
+
+  -- قفل الحسابين بترتيب تصاعدي لرقم الحساب (يمنع deadlock)
+  IF p_from_account_id &lt; p_to_account_id THEN
+    v_first_id := p_from_account_id; v_second_id := p_to_account_id;
+  ELSE
+    v_first_id := p_to_account_id;  v_second_id := p_from_account_id;
+  END IF;
+  SELECT balance INTO v_sender_bal FROM account WHERE account_id = v_first_id  FOR UPDATE;
+  SELECT balance INTO v_sender_bal FROM account WHERE account_id = v_second_id FOR UPDATE;
+
+  SELECT balance INTO v_sender_bal FROM account WHERE account_id = p_from_account_id;
+  IF v_sender_bal &lt; p_amount THEN
+    RAISE_APPLICATION_ERROR(-20004, 'Insufficient balance in account ' || p_from_account_id);
+  END IF;
+
+  UPDATE account SET balance = balance - p_amount WHERE account_id = p_from_account_id;
+  UPDATE account SET balance = balance + p_amount WHERE account_id = p_to_account_id;
+
+  INSERT INTO transaction (transaction_id, transaction_date, transaction_type, amount,
+                           description, sender_account_id, receiver_account_id)
+  VALUES (seq_transaction.NEXTVAL, SYSDATE, 'TRANSFER', p_amount,
+          NVL(p_description, 'Internal transfer'), p_from_account_id, p_to_account_id);
+
+  COMMIT;
+EXCEPTION
+  WHEN OTHERS THEN
+    ROLLBACK;   -- يحرر الأقفال ويلغي أي جزء نُفِّذ
+    RAISE;
+END transfer_funds;
+</pre>
+<p><b>شرح النقاط المهمة:</b></p>
+<ul>
+  <li><b>FOR UPDATE</b>: يقفل صف الحساب حتى نهاية العملية (commit/rollback)، فما يقدر أحد ثاني يعدّل نفس الحساب بنفس الوقت (هذا مطلوب لمهمة 11).</li>
+  <li><b>لماذا الترتيب التصاعدي؟</b> إذا كل الإجراءات تقفل الحسابين بنفس الترتيب (الأصغر ثم الأكبر)، يستحيل أن يحدث انتظار دائري (deadlock). لاحقاً نشرح كيف يحصل الـ deadlock في الطريقة الخاطئة.</li>
+  <li><b>COMMIT داخل الإجراء</b>: يجعل التحويل يُحفظ فوراً عند استدعائه من SQL Developer. ملاحظة احترافية: في نظام حقيقي غالباً الـ COMMIT يكون على مستوى التطبيق وليس داخل الإجراء.</li>
+  <li><b>ROLLBACK عند أي خطأ</b>: حتى لا تبقى أقفال معلّقة ولا تعديلات جزئية.</li>
+  <li><b>رسائل الخطأ:</b> أرقام من −20001 إلى −20005 معناها أخطاء مخصصة نرفعها بـ RAISE_APPLICATION_ERROR؛ تظهر للمستخدم برسالة واضحة.</li>
+</ul>
+<p><b>نتائج الاختبار الفعلية (من 13_tests.sql):</b></p>
+<pre>
+101 = 6000, 102 = 4000  قبل التحويل
+EXEC transfer_funds(101, 102, 1000, ...)  -> 101 = 5000, 102 = 5000
+
+Zero amount      -> ORA-20001: Transfer amount must be greater than zero.
+Same account     -> ORA-20002: Sender and receiver accounts must be different.
+Insufficient     -> ORA-20004: Insufficient balance in account 101. Balance = 5000, requested = 999999
+Missing sender   -> ORA-20003: Sender account 999 does not exist.
+Missing receiver -> ORA-20005: Receiver account 999 does not exist.
+</pre>
+
+<h3>3) الدفع بالبطاقة: إجراء + محفز (Trigger)</h3>
+<p><b>المطلوب:</b> عند تنفيذ أي عملية مالية عبر بطاقة مصرفية، التحقق من صحة البطاقة وحالتها ومطابقتها لحسابها البنكي.</p>
+<p><b>الحل مكوّن من جزئين:</b></p>
+<ol>
+  <li><b>الإجراء <code>process_card_payment</code></b>: يستدعيه التطبيق عند الدفع بالبطاقة. يتحقق أن المبلغ موجب، يقرأ البطاقة ويتأكد أنها ACTIVE وغير منتهية، يقفل حساب البطاقة بـ FOR UPDATE، يتأكد من كفاية الرصيد، يخصم المبلغ، ويسجل حركة <code>WITHDRAWAL</code> مع <code>CARD_ID</code>.</li>
+  <li><b>المحفز <code>trg_transaction_card_bi</code></b> (BEFORE INSERT ON TRANSACTION, WHEN NEW.CARD_ID IS NOT NULL): إذا حاول أي شخص إدخال حركة فيها CARD_ID مباشرة (بدون الإجراء) يتحقق من: البطاقة موجودة، حالتها ACTIVE، تاريخ الانتهاء لم يمر، نوع الحركة WITHDRAWAL، والحساب المرسل هو نفسه حساب البطاقة. إذا فشل يرفع خطأ ويمنع الإدخال.</li>
+</ol>
+<pre>
+CREATE OR REPLACE TRIGGER trg_transaction_card_bi
+BEFORE INSERT ON transaction
+FOR EACH ROW
+WHEN (NEW.card_id IS NOT NULL)
+DECLARE
+  v_card_account card.account_id%TYPE;
+  v_card_status  card.card_status%TYPE;
+  v_expiry       card.expiration_date%TYPE;
+BEGIN
+  SELECT account_id, card_status, expiration_date
+    INTO v_card_account, v_card_status, v_expiry
+    FROM card WHERE card_id = :new.card_id;   -- NO_DATA_FOUND -> ORA-20010
+
+  IF v_card_status &lt;&gt; 'ACTIVE' THEN RAISE_APPLICATION_ERROR(-20011, 'Card is not active.'); END IF;
+  IF v_expiry &lt; SYSDATE THEN RAISE_APPLICATION_ERROR(-20012, 'Card is expired.'); END IF;
+  IF :new.transaction_type &lt;&gt; 'WITHDRAWAL' THEN RAISE_APPLICATION_ERROR(-20014, 'Card transaction must be WITHDRAWAL.'); END IF;
+  IF :new.sender_account_id IS NULL OR :new.sender_account_id &lt;&gt; v_card_account THEN
+    RAISE_APPLICATION_ERROR(-20013, 'Card does not belong to sender account.');
+  END IF;
+END;
+</pre>
+<p><b>ليش محفز بالإضافة للإجراء؟</b> لأن قاعدة البيانات نفسها يجب أن تحمي نفسها: حتى لو استُخدم INSERT مباشر من أي برنامج، المحفز يمنع الحركة غير الصحيحة. الإجراء ينفذ المنطق الكامل (خصم الرصيد + تسجيل الحركة)، والمحفز حارس على مستوى الجدول.</p>
+<p><b>نتائج الاختبار:</b> card 1 (ACTIVE، حساب 101): دفع 500 نجح، الرصيد 5000 → 4500. card 9 (BLOCKED): ORA-20021. card 10 (EXPIRED): ORA-20021. card 999 (غير موجودة): ORA-20024. إدخال مباشر بحركة CARD_ID=1 لكن SENDER=102: ORA-20013 (المحفز منعها).</p>
+
+<h3>4) محفز دفعات القرض (Loan Payment Trigger)</h3>
+<p><b>المطلوب:</b> عند تسجيل دفعة قرض جديدة، يُحسب الرصيد المتبقي للقرض تلقائياً، ويُخصم قيمة القسط من حساب العميل.</p>
+<p><b>المحفز <code>trg_loan_payment_bi</code></b> BEFORE INSERT ON LOAN_PAYMENT FOR EACH ROW:</p>
+<ol>
+  <li>يتحقق أن القرض موجود وأن العميل هو صاحب القرض.</li>
+  <li>يتحقق أن الحساب مرتبط بالعميل (من CUSTOMER_ACCOUNT).</li>
+  <li>يجيب <b>آخر</b> <code>remaining_balance</code> للقرض (أحدث payment_date، ثم أحدث payment_id)؛ إذا كانت أول دفعة يكون المتبقي السابق = <code>loan_amount</code>.</li>
+  <li>يتأكد أن مبلغ الدفعة لا يتجاوز المتبقي، ثم <b>يعدّل قيمة الحقل الجديد</b>: <code>:new.remaining_balance := v_previous - :new.payment_amount</code>.</li>
+  <li>يقفل الحساب بـ <code>SELECT ... FOR UPDATE</code>، يتأكد من كفاية الرصيد، ثم <code>UPDATE account SET balance = balance - :new.payment_amount</code>.</li>
+</ol>
+<pre>
+-- جوهر المنطق داخل المحفز
+SELECT loan_amount, customer_id INTO v_loan_amount, v_loan_customer
+  FROM loan WHERE loan_id = :new.loan_id;
+
+BEGIN
+  SELECT remaining_balance INTO v_previous
+    FROM (SELECT remaining_balance FROM loan_payment
+           WHERE loan_id = :new.loan_id
+           ORDER BY payment_date DESC, payment_id DESC)
+   WHERE ROWNUM = 1;
+EXCEPTION WHEN NO_DATA_FOUND THEN
+  v_previous := v_loan_amount;   -- أول دفعة
+END;
+
+IF :new.payment_amount &gt; v_previous THEN
+  RAISE_APPLICATION_ERROR(-20031, 'Payment exceeds remaining loan balance.');
+END IF;
+
+:new.remaining_balance := v_previous - :new.payment_amount;
+
+SELECT balance INTO v_balance FROM account
+ WHERE account_id = :new.account_id FOR UPDATE;
+IF v_balance &lt; :new.payment_amount THEN
+  RAISE_APPLICATION_ERROR(-20033, 'Insufficient balance.');
+END IF;
+UPDATE account SET balance = balance - :new.payment_amount
+ WHERE account_id = :new.account_id;
+</pre>
+<p><b>ليش BEFORE INSERT؟</b> لأنه يسمح لنا بتعديل القيمة الجديدة (<code>:new.remaining_balance</code>) قبل أن تُكتب في الجدول؛ المحفز AFTER ما يقدر يعدّل الصف الجديد.</p>
+<p><b>نتيجة الاختبار الفعلية:</b> القرض 1 (للعميل 1، حسابه 101): قبل الدفعة كان المتبقي 13,800 (آخر دفعة رقم 181) ورصيد الحساب 101 = 4,500. أدخلنا دفعة 150:</p>
+<pre>
+PAYMENT_ID  PAYMENT_AMOUNT  REMAINING_BALANCE  PAYMENT_STATUS
+20000       150             13650              COMPLETED
+-- رصيد الحساب 101: 4500 -> 4350
+</pre>
+<p>أي أن الرصيد المتبقي حسب تلقائياً 13800 − 150 = 13650، والمبلغ خُصم من الحساب تلقائياً.</p>
+
+<h3>5) منظور مركب (View) + محفز INSTEAD OF</h3>
+<p><b>المطلوب:</b> View يربط CUSTOMER وLOAN وLOAN_PAYMENT، ثم Trigger عليه يسمح بإدخال دفعات القرض ويوجّهها للجدول الأساسي، ويحسب المتبقي ويخصم الدفعة من رصيد العميل.</p>
+<p><b>ليش نحتاج INSTEAD OF؟</b> الـ View الذي يربط أكثر من جدول (JOIN) غير قابل للإدخال المباشر في Oracle (لأن السطر في الـ View موزع على أكثر من جدول). المحفز <code>INSTEAD OF INSERT</code> يعترض عملية الإدخال على الـ View ويقوم هو بدلاً منها بإدخال صف في الجدول الأساسي <code>LOAN_PAYMENT</code>.</p>
+<pre>
+CREATE OR REPLACE VIEW vw_loan_payments AS
+SELECT c.customer_id, c.first_name || ' ' || c.last_name AS customer_name,
+       l.loan_id, l.loan_amount, l.approval_status,
+       lp.payment_id, lp.account_id, lp.payment_date, lp.payment_amount,
+       lp.remaining_balance, lp.payment_status, lp.late_fee, lp.account_cut_off_date
+FROM   customer c
+JOIN   loan l ON l.customer_id = c.customer_id
+LEFT JOIN loan_payment lp ON lp.loan_id = l.loan_id;
+
+CREATE OR REPLACE TRIGGER trg_vw_loan_payments_ins
+INSTEAD OF INSERT ON vw_loan_payments
+FOR EACH ROW
+DECLARE
+  v_customer_id loan.customer_id%TYPE;
+  v_account_id  loan_payment.account_id%TYPE;
+BEGIN
+  -- نتحقق من loan_id والمبلغ...
+  SELECT customer_id INTO v_customer_id FROM loan WHERE loan_id = :new.loan_id;
+
+  v_account_id := :new.account_id;
+  IF v_account_id IS NULL THEN
+    SELECT account_id INTO v_account_id FROM
+      (SELECT account_id FROM customer_account
+        WHERE customer_id = v_customer_id ORDER BY account_id)
+     WHERE ROWNUM = 1;
+  END IF;
+
+  INSERT INTO loan_payment (payment_id, loan_id, customer_id, account_id,
+                            payment_date, payment_amount, remaining_balance,
+                            payment_status, late_fee, account_cut_off_date)
+  VALUES (seq_loan_payment.NEXTVAL, :new.loan_id, v_customer_id, v_account_id,
+          NVL(:new.payment_date, SYSDATE), :new.payment_amount, 0,
+          NVL(:new.payment_status, 'COMPLETED'), :new.late_fee,
+          NVL(:new.account_cut_off_date, SYSDATE + 30));
+END;
+</pre>
+<p><b>كيف يتم حساب المتبقي والخصم هنا؟</b> عند الإدخال عبر الـ View، يُنفَّذ محفز INSTEAD OF فيُدخل صفاً في LOAN_PAYMENT، فيعمل محفز الجدول <code>trg_loan_payment_bi</code> (المهمة 4) تلقائياً: يحسب <code>remaining_balance</code> ويخصم المبلغ من الحساب. هكذا منطق العمل موجود في مكان واحد ولا يتكرر.</p>
+<p><b>نتيجة الاختبار:</b></p>
+<pre>
+INSERT INTO vw_loan_payments (loan_id, account_id, payment_amount, payment_date)
+VALUES (2, 102, 250, SYSDATE);
+
+PAYMENT_ID  LOAN_ID  CUSTOMER_ID  PAYMENT_AMOUNT  REMAINING_BALANCE
+20001       2        2            250             13350
+-- رصيد الحساب 102: 5000 -> 4750
+</pre>
+<p>القرض 2 للعميل 2، المتبقي السابق 13,600، بعد دفعة 250 صار 13,350، والحساب 102 نقص 250.</p>
+
+<h3>6) سجل تدقيق JSON لكل الجداول والعمليات</h3>
+<p><b>المطلوب:</b> جدول AUDIT_LOG يخزن لكل عملية (INSERT/UPDATE/DELETE): نوع العملية، تاريخ ووقت العملية، الحساب الذي نفّذها، القيم القديمة والجديدة بصيغة JSON. وبناء المحفزات (على جدول الحسابات كمثال، وعملناها لكل الجداول).</p>
+<p><b>بنية الجدول:</b></p>
+<pre>
+CREATE TABLE audit_log (
+  audit_id        NUMBER(12)    PRIMARY KEY,
+  table_name      VARCHAR2(30)  NOT NULL,
+  operation_type  VARCHAR2(10)  NOT NULL,  -- INSERT / UPDATE / DELETE
+  operation_date  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  db_user         VARCHAR2(30)  NOT NULL,
+  record_key      VARCHAR2(100),            -- رقم الصف (مثلاً account_id)
+  old_values      CLOB,                     -- JSON للقيم القديمة
+  new_values      CLOB,                     -- JSON للقيم الجديدة
+  CONSTRAINT ck_audit_operation CHECK (operation_type IN ('INSERT','UPDATE','DELETE'))
+);
+</pre>
+<div class="warn"><b>ليش CLOB وليس نوع JSON؟</b> Oracle 11g لا يملك نوع بيانات JSON (أُضيف في 12c). لذلك نخزن نص JSON داخل CLOB. الحل صحيح ومطلوب في 11g.</div>
+<p><b>الحزمة <code>audit_pkg</code>:</b> فيها دوال تحويل القيم إلى JSON:</p>
+<ul>
+  <li><code>json_num(number)</code>: يرجع الرقم كنص JSON أو <code>null</code> إذا كان NULL، ويستخدم <code>NLS_NUMERIC_CHARACTERS='.,'</code> لضمان النقطة العشرية.</li>
+  <li><code>json_str(varchar2)</code>: يهرّب (escape) علامات التنصيص والشرطة المائلة والسطر الجديد، ثم يحيط النص بعلامتي تنصيص.</li>
+  <li><code>json_date(date)</code>: يحوّل التاريخ إلى نص بصيغة <code>YYYY-MM-DD HH24:MI:SS</code>.</li>
+  <li><code>log_change(table, op, key, old_json, new_json)</code>: يُدخل صفاً في AUDIT_LOG مع <code>seq_audit.NEXTVAL</code> و<code>SYSTIMESTAMP</code> و<code>SYS_CONTEXT('USERENV','SESSION_USER')</code> (اسم المستخدم المتصل).</li>
+</ul>
+<p><b>المحفزات:</b> أنشأنا 10 محفزات <code>AFTER INSERT OR UPDATE OR DELETE</code> لكل جدول من جداول العمل (BRANCH, EMPLOYEE, CUSTOMER, ACCOUNT, CUSTOMER_ACCOUNT, CARD, LOAN, LOAN_PAYMENT, EXTERNAL_CUSTOMER, TRANSACTION) — كل محفز يبني نص JSON للأعمدة القديمة والجديدة ويسجّلها. مثال لمحفز ACCOUNT:</p>
+<pre>
+CREATE OR REPLACE TRIGGER trg_audit_account
+AFTER INSERT OR UPDATE OR DELETE ON account
+FOR EACH ROW
+DECLARE
+  v_old CLOB; v_new CLOB; v_key VARCHAR2(100);
+BEGIN
+  IF INSERTING THEN
+    v_key := TO_CHAR(:new.account_id);
+    v_new := '{"ACCOUNT_ID":'      || audit_pkg.json_num(:new.account_id) ||
+             ',"ACCOUNT_NUMBER":'  || audit_pkg.json_str(:new.account_number) ||
+             ',"ACCOUNT_TYPE":'    || audit_pkg.json_str(:new.account_type) ||
+             ',"BALANCE":'         || audit_pkg.json_num(:new.balance) ||
+             ',"OPENING_DATE":'    || audit_pkg.json_date(:new.opening_date) ||
+             ',"BRANCH_ID":'       || audit_pkg.json_num(:new.branch_id) || '}';
+    audit_pkg.log_change('ACCOUNT', 'INSERT', v_key, NULL, v_new);
+  ELSIF UPDATING THEN
+    v_key := TO_CHAR(:old.account_id);
+    -- v_old = نفس الصيغة لكن :old، و v_new = نفس الصيغة لكن :new
+    audit_pkg.log_change('ACCOUNT', 'UPDATE', v_key, v_old, v_new);
+  ELSE
+    -- DELETE: v_old فقط
+    audit_pkg.log_change('ACCOUNT', 'DELETE', v_key, v_old, NULL);
+  END IF;
+END;
+</pre>
+<p><b>مثال حقيقي من الجدول بعد الاختبار (عملية تحويل 15000 من 103 إلى 104):</b></p>
+<pre>
+OLD 10: {"ACCOUNT_ID":103,"ACCOUNT_NUMBER":"ACC00000103","ACCOUNT_TYPE":"SAVINGS",
+         "BALANCE":50000,"OPENING_DATE":"2026-10-08 00:00:00","BRANCH_ID":3}
+NEW 10: {"ACCOUNT_ID":103,"ACCOUNT_NUMBER":"ACC00000103","ACCOUNT_TYPE":"SAVINGS",
+         "BALANCE":35000,"OPENING_DATE":"2026-10-08 00:00:00","BRANCH_ID":3}
+OLD 11: {"ACCOUNT_ID":104,"ACCOUNT_NUMBER":"ACC00000104","ACCOUNT_TYPE":"CURRENT",
+         "BALANCE":20000,"OPENING_DATE":"2026-09-13 00:00:00","BRANCH_ID":4}
+NEW 11: {"ACCOUNT_ID":104,"ACCOUNT_NUMBER":"ACC00000104","ACCOUNT_TYPE":"CURRENT",
+         "BALANCE":35000,"OPENING_DATE":"2026-09-13 00:00:00","BRANCH_ID":4}
+</pre>
+<ul>
+  <li><b>ليش المحفزات بعد إدخال البيانات الأولية؟</b> حتى لا يمتلئ سجل التدقيق بآلاف الصفوف من بيانات البذرة؛ السجل يعرض فقط التغييرات الحقيقية بعد تشغيل النظام (الاختبارات).</li>
+  <li><b>ليش لا يوجد COMMIT داخل محفز التدقيق (بدون PRAGMA AUTONOMOUS_TRANSACTION)؟</b> حتى يكون سجل التدقيق جزءاً من نفس المعاملة: إذا نجحت العملية يُحفظ السجل، وإذا فشلت وتم rollback لا يبقى سجل لعملية لم تحدث. (في المحفزات لا يجوز COMMIT أصلاً.)</li>
+  <li>بعد تشغيل <code>13_tests.sql</code> صار عدد صفوف AUDIT_LOG = 12 (نقلات الحسابات، بطاقة، دفعات، حركات).</li>
+</ul>
+
+<h3>7) استعلام: تعديلات الرصيد الأكبر من 10,000</h3>
+<p><b>المطلوب:</b> استعلام يعرض كل التعديلات التي تغيّر فيها الرصيد بأكثر من 10,000 (من سجل التدقيق).</p>
+<p><b>الفكرة:</b> نأخذ صفوف AUDIT_LOG حيث <code>TABLE_NAME='ACCOUNT'</code> و<code>OPERATION_TYPE='UPDATE'</code>، نستخرج قيمة BALANCE من JSON القديم والجديد باستخدام <code>REGEXP_SUBSTR</code> (لأن Oracle 11g لا يملك JSON_VALUE)، ثم نحسب الفرق ونفلتر <code>ABS(الفرق) &gt; 10000</code>.</p>
+<pre>
+SELECT audit_id,
+       TO_CHAR(operation_date,'YYYY-MM-DD HH24:MI:SS') AS changed_at,
+       record_key AS account_id,
+       TO_NUMBER(REGEXP_SUBSTR(old_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1)) AS old_balance,
+       TO_NUMBER(REGEXP_SUBSTR(new_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1)) AS new_balance,
+       TO_NUMBER(REGEXP_SUBSTR(new_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1))
+       - TO_NUMBER(REGEXP_SUBSTR(old_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1)) AS balance_change
+FROM   audit_log
+WHERE  table_name = 'ACCOUNT' AND operation_type = 'UPDATE'
+  AND  ABS(
+        TO_NUMBER(REGEXP_SUBSTR(new_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1))
+        - TO_NUMBER(REGEXP_SUBSTR(old_values,'"BALANCE":(-?[0-9.]+)',1,1,NULL,1))
+       ) &gt; 10000
+ORDER  BY audit_id;
+</pre>
+<p><b>شرح <code>REGEXP_SUBSTR(old_values, '"BALANCE":(-?[0-9.]+)', 1, 1, NULL, 1)</code>:</b> يبحث عن النص <code>"BALANCE":</code> ثم يلتقط المجموعة الأولى <code>(-?[0-9.]+)</code>: إشارة سالب اختيارية ثم أرقام (ويمكن نقطة عشرية). المعامل الأخير <code>1</code> يعني "أعِد المجموعة الأولى" (وليس كل التطابق). ثم <code>TO_NUMBER</code> يحول النص لرقم.</p>
+<p><b>نتيجة الاختبار (تحويل 15,000 من 103 إلى 104):</b></p>
+<pre>
+AUDIT_ID  ACCOUNT_ID  OLD_BALANCE  NEW_BALANCE  BALANCE_CHANGE
+10        103         50000.00     35000.00     -15000.00
+11        104         20000.00     35000.00      15000.00
+</pre>
+<p>وهكذا يظهر التعديلان (الخصم من 103 والزيادة على 104) لأن كلاهما أكبر من 10,000 بالقيمة المطلقة.</p>
+
+<h3>8) الفهارس النقطية (Bitmap Indexes) وليش هذه الحقول</h3>
+<p><b>ما هو Bitmap Index؟</b> نوع فهرس يمثل لكل قيمة مختلفة (مثلاً WITHDRAWAL) مجموعة بتات (bitmap) تدل على الصفوف التي تحمل هذه القيمة. مفيد جداً عندما يكون عدد القيم المختلفة في العمود <b>قليلاً</b> (Cardinality منخفضة) وعند الاستعلامات التحليلية التي تستخدم <code>=</code> أو <code>IN</code> أو <code>AND</code> أو <code>OR</code> على أكثر من عمود.</p>
+<p><b>الأعمدة المناسبة عندنا (ذات القيم القليلة):</b></p>
+<table>
+  <tr><th>الجدول</th><th>العمود</th><th>القيم الممكنة</th><th>السبب</th></tr>
+  <tr><td>TRANSACTION</td><td>TRANSACTION_TYPE</td><td>3 قيم</td><td>تقارير الحركات حسب النوع (سحب/إيداع/تحويل)</td></tr>
+  <tr><td>LOAN</td><td>APPROVAL_STATUS</td><td>4 قيم</td><td>تقارير القروض المقبولة/المرفوضة/المعلقة</td></tr>
+  <tr><td>CARD</td><td>CARD_STATUS</td><td>3 قيم</td><td>تقارير البطاقات الفعالة/المحظورة/المنتهية</td></tr>
+  <tr><td>LOAN_PAYMENT</td><td>PAYMENT_STATUS</td><td>4 قيم</td><td>فلترة الدفعات المتأخرة/المدفوعة</td></tr>
+  <tr><td>ACCOUNT</td><td>ACCOUNT_TYPE</td><td>3 قيم</td><td>تقارير الحسابات حسب النوع</td></tr>
+</table>
+<p><b>ليش لا نستخدمه على أعمدة مثل ACCOUNT_ID أو EMAIL؟</b> لأنها عالية التفرّد (قيمة مختلفة لكل صف تقريباً)؛ هناك B-tree أفضل. أيضاً Bitmap Index غير مناسب للأعمدة التي تُعدَّل بكثرة (OLTP) لأن قفل الـ bitmap يمنع عدة صفوف معاً.</p>
+<div class="bad"><b>مهم جداً:</b> Oracle 11g <b>Express Edition (XE)</b> لا يدعم الفهارس النقطية، وأعطانا عند التنفيذ:
+<pre>ORA-00439: feature not enabled: Bit-mapped indexes</pre>
+لذلك عندنا ملفان:
+<ul>
+  <li><code>12_bitmap_indexes.sql</code>: أوامر <code>CREATE BITMAP INDEX</code> الخمسة (تعمل على Standard/Enterprise).</li>
+  <li><code>12b_xe_indexes.sql</code>: بديل يعمل على XE — فهارس B-tree عادية على نفس الأعمدة (IX_TRANSACTION_TYPE، IX_LOAN_STATUS، IX_CARD_STATUS، IX_LOAN_PAYMENT_STATUS، IX_ACCOUNT_TYPE).</li>
+</ul>
+نشرح في التقرير أن التصميم هو Bitmap Index، وأن XE لا يدعمه، فاستخدمنا البديل. وهذا موقف ممتاز للمقابلة لأنه يبيّن أنك جرّبت وفهمت السبب.
+</div>
+
+<h3>9) تحسين أداء استعلام دفعات قرض معيّن (متكرر يومياً)</h3>
+<p><b>الاستعلام:</b></p>
+<pre>
+SELECT payment_id, loan_id, payment_date, payment_amount, remaining_balance, payment_status
+FROM   loan_payment
+WHERE  loan_id = 5
+ORDER  BY payment_date DESC;
+</pre>
+<p><b>مشكلته قبل الفهرس:</b> لا يوجد فهرس يبدأ بـ LOAN_ID (الفهارس الموجودة هي المفتاح الأساسي PAYMENT_ID وفهرس PAYMENT_STATUS)، فيعمل Oracle مسحاً كاملاً للجدول (Full Table Scan) ثم يفرز النتائج (SORT ORDER BY).</p>
+<p><b>الحل:</b> فهرس B-tree مركّب:</p>
+<pre>
+CREATE INDEX idx_lp_loan_date ON loan_payment (loan_id, payment_date DESC);
+</pre>
+<p><b>ليش هذا التركيب؟</b> الشرط <code>loan_id = 5</code> (مساواة) يأتي أولاً فيقلّص البحث لصفوف القرض فقط؛ ثم <code>payment_date DESC</code> يخزّن التواريخ مرتبة تنازلياً فيطابق <code>ORDER BY payment_date DESC</code> فلا يحتاج Oracle لعملية فرز إضافية. اختيار loan_id أولاً وليس payment_date لأنه عمود المساواة (الانتقائية أعلى).</p>
+<table>
+  <tr><th>خطة التنفيذ</th><th>قبل الفهرس</th><th>بعد الفهرس</th></tr>
+  <tr><td>العملية على LOAN_PAYMENT</td><td>TABLE ACCESS FULL</td><td>INDEX RANGE SCAN على IDX_LP_LOAN_DATE + TABLE ACCESS BY INDEX ROWID</td></tr>
+  <tr><td>الفرز</td><td>SORT ORDER BY</td><td>لا يوجد فرز (الترتيب من الفهرس)</td></tr>
+  <tr><td>التكلفة (Cost)</td><td>23</td><td>5</td></tr>
+  <tr><td>الصفوف</td><td>185</td><td>185</td></tr>
+</table>
+<p class="small">هذه النتائج الفعلية من <code>14_tuning_task9.sql</code> (نحفظ مخرجات EXPLAIN PLAN قبل وبعد إنشاء الفهرس، بعد تحديث إحصاءات الجدول بـ DBMS_STATS).</p>
+
+<h3>10) تقرير القروض المتأخرة + Covering Index + خطة التنفيذ قبل وبعد</h3>
+<p><b>المطلوب:</b> تقرير يومي متكرر لإدارة المخاطر والتحصيل يعرض القروض التي فيها دفعات متأخرة (LATE_FEE &gt; 0): رقم العميل واسمه الكامل، رقم القرض وقيمته الإجمالية، عدد الدفعات المتأخرة، إجمالي غرامات التأخير (مرتب تنازلياً حسب إجمالي الغرامات)، وتاريخ آخر دفعة متأخرة.</p>
+<pre>
+SELECT c.customer_id,
+       c.first_name || ' ' || c.last_name AS customer_name,
+       l.loan_id,
+       l.loan_amount,
+       COUNT(*)          AS late_payment_count,
+       SUM(lp.late_fee)  AS total_late_fees,
+       TO_CHAR(MAX(lp.payment_date), 'YYYY-MM-DD') AS last_late_payment_date
+FROM   customer c
+JOIN   loan l          ON l.customer_id = c.customer_id
+JOIN   loan_payment lp ON lp.loan_id = l.loan_id
+WHERE  lp.late_fee &gt; 0
+GROUP  BY c.customer_id, c.first_name, c.last_name, l.loan_id, l.loan_amount
+ORDER  BY total_late_fees DESC;
+</pre>
+<ul>
+  <li><b>JOIN:</b> نربط العميل بالقرض بالقرض بالدفعات؛ كل دفعة متأخرة (late_fee > 0) لمستفاد.</li>
+  <li><b>GROUP BY:</b> نجمع لكل عميل + قرض: عدد الدفعات المتأخرة = <code>COUNT(*)</code>، مجموع الغرامات = <code>SUM(late_fee)</code>، آخر تاريخ = <code>MAX(payment_date)</code>.</li>
+  <li><b>ORDER BY total_late_fees DESC</b>: الأكثر غرامات أولاً (مطلوب).</li>
+</ul>
+<p><b>خطة التنفيذ قبل الفهارس (Cost = 31):</b> جدول LOAN_PAYMENT يُقرأ كاملاً TABLE ACCESS FULL (تكلفته 22 وحدها)؛ LOAN يُقرأ كاملاً؛ CUSTOMER يُقرأ عبر فهرسه ثم الجدول، ثم HASH JOIN و HASH GROUP BY و SORT ORDER BY.</p>
+<p><b>الفهارس المستخدمة (Covering Indexes):</b></p>
+<pre>
+CREATE INDEX idx_lp_overdue_cover   ON loan_payment (late_fee, loan_id, payment_date);
+CREATE INDEX idx_loan_overdue_cover ON loan (customer_id, loan_id, loan_amount);
+CREATE INDEX idx_cust_overdue_cover ON customer (customer_id, first_name, last_name);
+</pre>
+<p><b>ما هو Covering Index؟</b> فهرس يحتوي على <b>كل الأعمدة التي يحتاجها الاستعلام</b> من ذلك الجدول، فيستطيع Oracle قراءة كل المطلوب من الفهرس نفسه دون الرجوع إلى الجدول (بدون TABLE ACCESS BY INDEX ROWID). هذا يوفّر قراءات القرص وعمليات الإدخال/الإخراج.</p>
+<ul>
+  <li>في <code>idx_lp_overdue_cover</code>: عمود الشرط <code>late_fee</code> أولاً (لنطاق <code>&gt; 0</code>)، ثم <code>loan_id</code> للربط، ثم <code>payment_date</code> لـ MAX. كل ما نحتاجه من LOAN_PAYMENT موجود (لا نحتاج payment_id لأن استخدمنا COUNT(*)).</li>
+  <li>في <code>idx_loan_overdue_cover</code>: كل ما نحتاجه من LOAN موجود (customer_id للربط، loan_id للمجموعة/الربط، loan_amount للعرض).</li>
+  <li>في <code>idx_cust_overdue_cover</code>: كل ما نحتاجه من CUSTOMER موجود (customer_id، الاسم الأول والأخير).</li>
+</ul>
+<p><b>خطة التنفيذ بعد الفهارس (Cost = 8):</b> لم يعد هناك أي <code>TABLE ACCESS</code>:
+<pre>
+INDEX FULL SCAN  IDX_CUST_OVERDUE_COVER
+INDEX FULL SCAN  IDX_LOAN_OVERDUE_COVER
+INDEX RANGE SCAN IDX_LP_OVERDUE_COVER   (Predicate: late_fee > 0)
+HASH JOIN -> HASH JOIN -> HASH GROUP BY -> SORT ORDER BY
+</pre>
+<p><b>النتيجة:</b> التكلفة انخفضت من 31 إلى 8 (أقل بأكثر من الثلاثة أضعاف)، والقراءة صارت من الفهارس فقط دون العودة للجداول. التقرير يعيد 50 صفاً (قرضاً متأخراً). أول صفوف التقرير:</p>
+<table>
+  <tr><th>CUSTOMER_ID</th><th>CUSTOMER_NAME</th><th>LOAN_ID</th><th>LOAN_AMOUNT</th><th>LATE_PAYMENT_COUNT</th><th>TOTAL_LATE_FEES</th><th>LAST_LATE_PAYMENT_DATE</th></tr>
+  <tr><td>36</td><td>Khaled Alhassan</td><td>36</td><td>50000</td><td>10</td><td>1750</td><td>2026-12-22</td></tr>
+  <tr><td>16</td><td>Khaled Alhassan</td><td>16</td><td>50000</td><td>10</td><td>1750</td><td>2026-12-15</td></tr>
+  <tr><td>20</td><td>Maya Nasser</td><td>20</td><td>50000</td><td>10</td><td>1750</td><td>2026-11-17</td></tr>
+  <tr><td>40</td><td>Maya Nasser</td><td>40</td><td>50000</td><td>10</td><td>1750</td><td>2026-11-24</td></tr>
+  <tr><td>8</td><td>Youssef Haddad</td><td>48</td><td>50000</td><td>9</td><td>1625</td><td>2026-10-06</td></tr>
+</table>
+<p class="small">التواريخ تعتمد على تاريخ تشغيل السكربت (اليوم 2026-12-22)، لذلك قد تختلف قليلاً إذا أعدت التشغيل في يوم آخر. المهم الترتيب والمنطق.</p>
+
+<h3>11) التزامن (Concurrency): تحويلان متزامنان 101→102 بـ 500 و 102→101 بـ 300</h3>
+<p><b>السيناريو:</b> جلستان (Session A و Session B) تنفذان في نفس اللحظة:</p>
+<ul>
+  <li>الجلسة A: تحويل 500 من الحساب 101 إلى 102.</li>
+  <li>الجلسة B: تحويل 300 من الحساب 102 إلى 101.</li>
+</ul>
+
+<h4>ماذا يحدث في التنفيذ الخاطئ (طريقة "قفل المرسل أولاً")؟</h4>
+<ol>
+  <li>الجلسة A تقفل صف الحساب 101 (FOR UPDATE).</li>
+  <li>الجلسة B تقفل صف الحساب 102 (FOR UPDATE).</li>
+  <li>الجلسة A تريد قفل الحساب 102 (لتحديثه) لكنه مقفول بيد B ← تنتظر.</li>
+  <li>الجلسة B تريد قفل الحساب 101 لكنه مقفول بيد A ← تنتظر.</li>
+  <li>صار <b>انتظار دائري (Circular Wait)</b>: A ينتظر B و B ينتظر A. لا يمكن لأي منهما أن يكمل. هذه حالة <b>Deadlock</b>.</li>
+</ol>
+<p><b>ماذا يفعل Oracle؟</b> كاشف الـ deadlock في Oracle يكتشف الحلقة خلال ثوانٍ، فيختار أحد الطرفين (عادةً الجلسة التي أغلقت الحلقة) ويلغي <b>جملتها الحالية</b> ويرجع الخطأ:</p>
+<pre>ORA-00060: deadlock detected while waiting for resource</pre>
+<p>وتُلغى معاملة الجلسة الخاسرة (ROLLBACK) ويُحرر قفلها، فتستمر الجلسة الثانية وتُكمل عملها بنجاح. رسالة ORA-00060 تُسجَّل أيضاً في ملف التنبيه (alert log) وملف trace مع "Deadlock graph" يوضح الجلسات والموارد.</p>
+
+<h4>الدليل العملي (تجربتنا الفعلية)</h4>
+<p>أنشأنا إجراءً تجريبياً خاطئاً عمداً <code>transfer_funds_unsafe_demo</code> (في <code>16_deadlock_demo.sql</code>) يقفل المرسل، ينام 6 ثوانٍ (DBMS_LOCK.SLEEP)، ثم يقفل المستقبل. شغّلنا الجلستين معاً والنتيجة:</p>
+<pre>الجلسة A (101 -> 102 بمبلغ 500):
+  ORA-00060: deadlock detected while waiting for resource
+  ORA-06512: at "HOMEWORKU.TRANSFER_FUNDS_UNSAFE_DEMO"
+
+الجلسة B (102 -> 101 بمبلغ 300):
+  PL/SQL procedure successfully completed.
+</pre>
+<p>أي أن الجلسة A فشلت وأُلغيت معاملتها، والجلسة B نجحت. الرصيد بعدها: 101 = 4650 (4350 + 300)، 102 = 4450 (4750 − 300).</p>
+
+<h4>كيف نكتشف الجلسات المتعارضة ونشخّص المشكلة؟</h4>
+<p>أثناء التنفيذ (قبل أن يكتشف Oracle الـ deadlock) استعلمنا كـ SYSDBA من <code>V$SESSION</code> و<code>V$LOCK</code>:</p>
+<pre>
+SELECT s.sid, s.serial#, s.status, s.event, s.blocking_session,
+       s.seconds_in_wait, s.sql_id
+FROM   v$session s
+WHERE  s.username = 'HOMEWORKU';
+
+SELECT l.sid, l.type, l.lmode, l.request, l.block,
+       CASE WHEN l.type = 'TM' THEN o.object_name END AS object_name
+FROM   v$lock l LEFT JOIN dba_objects o ON o.object_id = l.id1
+WHERE  l.sid IN (SELECT sid FROM v$session WHERE username = 'HOMEWORKU')
+ORDER  BY l.sid, l.type;
+</pre>
+<p><b>النتيجة الفعلية أثناء التعارض:</b></p>
+<table>
+  <tr><th>SID</th><th>الحالة</th><th>الحدث (EVENT)</th><th>BLOCKING_SESSION</th><th>المعنى</th></tr>
+  <tr><td>137</td><td>ACTIVE</td><td>enq: TX - row lock contention</td><td>152</td><td>تنتظر قفل صف (TX) ممسوك من الجلسة 152</td></tr>
+  <tr><td>152</td><td>ACTIVE</td><td>PL/SQL lock timer</td><td>—</td><td>نائمة في DBMS_LOCK.SLEEP وممسوكة عندها الأقفال</td></tr>
+</table>
+<p>وفي V$LOCK: الجلستان تحملان قفل TM على جدول ACCOUNT (lmode=3)، والجلسة 137 عندها TX طلب=6 (تنتظر قفل معاملة) بينما الجلسة 152 تحمل TX lmode=6 (تملك قفل الصف).</p>
+<p><b>أدوات تشخيص أخرى:</b></p>
+<ul>
+  <li><code>V$SESSION.BLOCKING_SESSION</code>: رقم الجلسة التي تعيقك (فوق 11g).</li>
+  <li><code>V$LOCK</code>: أنواع الأقفال (TM = قفل جدول، TX = قفل معاملة/صف) وقيمة <code>REQUEST</code> غير الصفر تعني انتظار.</li>
+  <li><code>V$SESSION.EVENT</code> و<code>SECONDS_IN_WAIT</code>: نوع الانتظار ومدته.</li>
+  <li>ملف التنبيه (alert log) وملفات trace: عند deadlock يكتب Oracle تقريراً باسم deadlock graph فيه الجلسات والـ SQL.</li>
+  <li>في SQL Developer يمكنك فتح أكثر من ورقة/اتصال (أو نافذة SQL Worksheet جديدة) لتشغيل جلستين في نفس الوقت.</li>
+</ul>
+
+<h4>ما هي الطريقة الصحيحة لتنفيذ التحويل بدون أخطاء؟</h4>
+<ol>
+  <li><b>قفل الحسابين دائماً بنفس الترتيب</b> (مثلاً الأصغر رقم حساب ثم الأكبر) في كل الإجراءات التي تلمس أكثر من حساب — هذا يمنع الانتظار الدائري تماماً. هكذا عملنا في <code>transfer_funds</code> الصحيح: بغض النظر عن اتجاه التحويل، يقفل 101 ثم 102 (لأن 101 &lt; 102).</li>
+  <li><b>إبقاء المعاملة قصيرة</b> وتقليل عدد الأقفال الممسوكة، وعدم انتظار المستخدم داخل المعاملة.</li>
+  <li><b>معالجة الأخطاء</b> و ROLLBACK عند أي خطأ لتحرير الأقفال.</li>
+  <li>في التطبيقات الحقيقية: استخدام <code>SELECT ... FOR UPDATE NOWAIT</code> (لا تنتظر: أعد المحاولة لاحقاً) أو <code>WAIT n</code> أو إعادة محاولة تلقائية عند ORA-00060، أو مستوى عزل مناسب.</li>
+  <li>عدم استخدام <code>LOCK TABLE</code> على كامل الجدول؛ القفل على مستوى الصف (Row Lock) يكفي.</li>
+</ol>
+<p><b>الاختبار الصحيح (transfer_funds بعد إصلاحه):</b> شغّلنا الجلستين في نفس اللحظة:</p>
+<pre>A: EXEC transfer_funds(101, 102, 500, ...)   -> PL/SQL procedure successfully completed.
+B: EXEC transfer_funds(102, 101, 300, ...)   -> PL/SQL procedure successfully completed.
+</pre>
+<p>الجلسة B انتظرت قليلاً حتى تنتهي A (لأنها تنتظر قفل 101)، ثم أكملت. النتيجة: تمت العمليتان معاً، وأُضيفت حركتان في TRANSACTION (1005 و1006)، والرصيد النهائي (انطلاقاً من 4650 و4450):</p>
+<pre>101 = 4650 - 500 + 300 = 4450
+102 = 4450 + 500 - 300 = 4650
+</pre>
+<p>لا deadlock، ولا ضياع أموال، والنتيجة الصافية صحيحة.</p>
+
+<!-- ==================================================================== -->
+<h2 id="errors">5) الأخطاء التي صادفتنا وحلولها</h2>
+<table>
+  <tr><th>الخطأ</th><th>السبب</th><th>الحل</th></tr>
+  <tr><td><code>ORA-12505: TNS:listener does not currently know of SID</code></td><td>الخدمات كانت Manual و/أو قاعدة البيانات لسا عم تقلع؛ الـ listener استلم الطلب قبل تسجيل الـ SID xe</td><td>جعل الخدمات Automatic، الانتظار 30–60 ثانية بعد الإقلاع، ثم إعادة Connect</td></tr>
+  <tr><td><code>ORA-00990: missing or invalid privilege</code> عند <code>GRANT CREATE INDEX TO homework_role</code></td><td>Oracle 11g لا يملك صلاحية نظام <code>CREATE INDEX</code> قابلة للمنح لدور</td><td>استخدمنا <code>GRANT CREATE ANY INDEX TO homework_role</code> (موضّح في التقرير)</td></tr>
+  <tr><td><code>ORA-00439: feature not enabled: Bit-mapped indexes</code></td><td>نسخة Oracle 11g XE لا تدعم Bitmap Indexes</td><td>نُبقي أوامر Bitmap في ملف مستقل للنسخ Enterprise/Standard، ونستخدم فهارس B-tree على نفس الأعمدة في XE (<code>12b_xe_indexes.sql</code>)</td></tr>
+  <tr><td><code>ORA-00060: deadlock detected while waiting for resource</code></td><td>جلستان تقفلان نفس الحسابين بترتيب معاكس (طريقة خاطئة)</td><td>قفل الحسابين بترتيب تصاعدي ثابت (transfer_funds الصحيح)، معالجة الاستثناءات وإعادة المحاولة</td></tr>
+  <tr><td>الخطأ <code>-20001 … -20043</code></td><td>أخطاء عمل مخصصة نرفعها نحن بـ RAISE_APPLICATION_ERROR</td><td>ليست أعطالاً؛ هي رسائل تحقق (مبلغ خاطئ، رصيد غير كافٍ، بطاقة محظورة…)</td></tr>
+  <tr><td>FETCH FIRST غير مدعوم</td><td>صيغة Oracle 12c؛ مشروعنا على 11g</td><td>استخدمنا <code>WHERE ROWNUM = 1</code> داخل استعلام فرعي مرتب بدل FETCH FIRST</td></tr>
+</table>
+
+<!-- ==================================================================== -->
+<h2 id="files">6) قائمة الملفات في المشروع</h2>
+<table>
+  <tr><th>الملف</th><th>ماذا يفعل</th><th>يتصل به</th></tr>
+  <tr><td><code>sql/00_drop_all.sql</code></td><td>اختياري: حذف كل كائنات الجزء الأول (والمستخدم homeworku) للبدء من الصفر</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/01_tablespace.sql</code></td><td>إنشاء homeworkts (1000MB, 3 ملفات, autoextend)</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/02_controlfiles.sql</code></td><td>فحص ملفات التحكم في مرحلة MOUNT</td><td>SYSDBA</td></tr>
+  <tr><td><code>sql/03_memory.sql</code></td><td>حجم الذاكرة المخصص لكل مكوّن</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/04_temp_tablespace.sql</code></td><td>Temporary Tablespace 200MB وجعله الافتراضي</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/05_profile.sql</code></td><td>Profile homeworkpf + RESOURCE_LIMIT=TRUE</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/06_user.sql</code></td><td>المستخدم homeworku + حصة 100MB + صلاحيات</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/07_role.sql</code></td><td>الدور homework_role + الصلاحيات + اختبارات</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/08_redolog.sql</code></td><td>SWITCH LOGFILE + عرض حالة الـ redo log</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/09_backup.sql</code></td><td>Directory + أوامر expdp/impdp + الشرح</td><td>SYSTEM ثم cmd</td></tr>
+  <tr><td><code>sql/part2/00_grants_homeworku.sql</code></td><td>منح homeworku صلاحيات الجزء الثاني (VIEW, PROCEDURE, TRIGGER, SEQUENCE)</td><td>SYSTEM / SYSDBA</td></tr>
+  <tr><td><code>sql/part2/01_drop_part2.sql</code></td><td>حذف كائنات الجزء الثاني فقط لإعادة التنفيذ</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/02_schema.sql</code></td><td>إنشاء 11 جدولاً + 10 Sequences + القيود</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/03_seed_data.sql</code></td><td>إدخال البيانات التجريبية (9456 دفعة قرض …)</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/04_function_net_balance.sql</code></td><td>المهمة 1: دالة صافي الرصيد + استعلام</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/05_procedure_transfer.sql</code></td><td>المهمة 2: إجراء التحويل الصحيح (قفل بترتيب تصاعدي)</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/06_procedure_card_payment.sql</code></td><td>المهمة 3: إجراء الدفع بالبطاقة</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/07_card_trigger.sql</code></td><td>المهمة 3: محفز التحقق من البطاقة</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/08_loan_payment_trigger.sql</code></td><td>المهمة 4: محفز دفعات القرض</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/09_view_loan_payments.sql</code></td><td>المهمة 5: المنظور + INSTEAD OF INSERT</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/10_package_audit.sql</code></td><td>المهمة 6: حزمة audit_pkg لتوليد JSON</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/11_audit_triggers_account.sql</code></td><td>المهمة 6: 10 محفزات تدقيق لكل الجداول</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/12_bitmap_indexes.sql</code></td><td>المهمة 8: أوامر Bitmap Indexes (Enterprise/Standard)</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/12b_xe_indexes.sql</code></td><td>المهمة 8: بديل XE (B-tree على نفس الأعمدة)</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/13_tests.sql</code></td><td>اختبارات المهام 1–7 مع طباعة النتائج والأخطاء المتوقعة</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/14_tuning_task9.sql</code></td><td>المهمة 9: EXPLAIN PLAN قبل/بعد + إنشاء الفهرس</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/15_tuning_task10.sql</code></td><td>المهمة 10: تقرير المتأخرات + خطط قبل/بعد + Covering Indexes</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/16_deadlock_demo.sql</code></td><td>المهمة 11: إجراء خاطئ عمداً لإثبات الـ deadlock (اختبار فقط)</td><td>homeworku</td></tr>
+  <tr><td><code>sql/part2/run_all_XE.sql</code></td><td>تشغيل كل الجزء الثاني (ما عدا 16) دفعة واحدة على XE</td><td>homeworku</td></tr>
+  <tr><td><code>backup/HOMEWORKU_20261222.DMP</code> + <code>homeworku_backup.log</code></td><td>نسخة احتياطية كاملة لمخطط homeworku</td><td>—</td></tr>
+  <tr><td><code>output/</code></td><td>مخرجات التشغيل الفعلية: <code>full_run.txt</code>, <code>task9_tuning.txt</code>, <code>task10_tuning.txt</code>, <code>deadlock_*.txt</code>, <code>safe_*.txt</code>, <code>final_checks.txt</code></td><td>—</td></tr>
+  <tr><td><code>report/شرح_المشروع_الكامل.html</code></td><td>هذا الملف</td><td>—</td></tr>
+</table>
+
+<!-- ==================================================================== -->
+<h2 id="interview">7) أسئلة متوقعة في المقابلة مع أجوبة قصيرة</h2>
+<ol>
+  <li><b>ما الفرق بين Tablespace وDatafile؟</b> الـ Tablespace وحدة تخزين منطقية (مثل مجلد) تتكوّن من ملف بيانات واحد أو أكثر (Datafile) على القرص. الجداول تُخزَّن داخل الـ Tablespace.</li>
+  <li><b>لماذا 3 ملفات بيانات؟</b> لتوزيع الإدخال/الإخراج وتحسين الأداء وإمكانية تمديد الحجم؛ والمطلوب كان 1000MB موزعة على 3 ملفات.</li>
+  <li><b>ما وظيفة ملف التحكم؟</b> يحتوي بنية قاعدة البيانات (مواقع ملفات البيانات والـ redo log والتشيك بوينت)؛ بدونه لا تُفتح القاعدة. يُفحص في مرحلة MOUNT قبل فتحها للمستخدمين.</li>
+  <li><b>ما الفرق بين SGA وPGA؟</b> SGA ذاكرة مشتركة بين كل الجلسات (Buffer Cache، Shared Pool، Redo Buffers…)؛ PGA ذاكرة خاصة لكل عملية/جلسة (فرز، hash، مؤشرات الجلسة).</li>
+  <li><b>لماذا Profile + RESOURCE_LIMIT؟</b> الـ Profile يحدد سياسات كلمة المرور وحدود الموارد؛ وقيود مثل IDLE_TIME وSESSIONS_PER_USER لا تُفعَّل إلا عند RESOURCE_LIMIT=TRUE.</li>
+  <li><b>QUOTA 100M على homeworkts: هل هو الحجم الابتدائي؟</b> لا؛ هو أقصى حجم يمكن للمستخدم أن يشغله من تلك المساحة. الحجم الابتدائي محدّد بملفات الـ Tablespace.</li>
+  <li><b>الفرق بين System Privilege وObject Privilege وRole؟</b> صلاحية النظام تسمح بعمل عام (CREATE TABLE، CREATE SESSION)؛ صلاحية الكائن تخص جدولاً محدداً (SELECT ON myuser.emp)؛ الدور مجموعة صلاحيات تُمنح للمستخدمين لتسهيل الإدارة.</li>
+  <li><b>ماذا يعني SWITCH LOGFILE؟</b> يجبر LGWR على إغلاق مجموعة redo حاليّة والانتقال للتالية، بعدها تصبح القديمة INACTIVE بعد checkpoint.</li>
+  <li><b>ما وظيفة expdp؟</b> Data Pump Export: تصدير منطقي لمخطط/جداول إلى ملف dump مع log يمكن استرجاعه بـ impdp.</li>
+  <li><b>كيف حسبنا صافي رصيد العميل؟</b> مجموع (رصيد الحساب × نسبة ملكية العميل) ناقص مجموع آخر رصيد متبقٍ لكل قرض موافق عليه للعميل.</li>
+  <li><b>لماذا استخدمنا FOR UPDATE في التحويل؟</b> لمنع تعديل نفس الحساب من جلستين في نفس الوقت (حماية من فقدان التحديث/سباق البيانات).</li>
+  <li><b>ما الفرق بين Procedure وFunction؟</b> Function تُرجع قيمة وتُستخدم داخل SQL؛ Procedure تنفذ عملاً (قد تُرجع قيماً عبر OUT) وتُستدعى بـ EXEC/CALL ولا تُستخدم عادة داخل SELECT.</li>
+  <li><b>لماذا BEFORE INSERT في محفز الدفعة؟</b> لنتمكن من تعديل <code>:new.remaining_balance</code> قبل حفظ الصف، ولرفض العملية قبل أي تعديل إذا كانت غير صحيحة.</li>
+  <li><b>ما هو INSTEAD OF Trigger؟</b> محفز يُنفَّذ بدلاً من عملية DML على View غير قابل للتعديل (مثل View ناتج عن JOIN)، فنوجّه العملية للجدول الأساسي.</li>
+  <li><b>لماذا خزّنا JSON في CLOB؟</b> لأن Oracle 11g ليس فيه نوع JSON؛ النص يُبنى يدوياً ويُخزَّن في CLOB.</li>
+  <li><b>ما هو Bitmap Index ومتى نستخدمه؟</b> فهرس ببتات لكل قيمة، مفيد للأعمدة قليلة التفرّد (3–4 قيم) في الاستعلامات التحليلية؛ غير مناسب للأعمدة كثيرة التعديل أو عالية التفرّد. وعلى XE غير مدعوم (ORA-00439) فاستخدمنا B-tree بديلاً.</li>
+  <li><b>ما هو Covering Index؟</b> فهرس يحتوي كل الأعمدة التي يحتاجها الاستعلام من الجدول، فيُقرأ الفهرس فقط دون الرجوع للجدول.</li>
+  <li><b>ماذا نعني بـ Cost في EXPLAIN PLAN؟</b> تقدير تكلفة الخطة (قراءات/CPU)؛ كلما قلّت كان أفضل. لا يساوي بالضرورة الزمن الحقيقي لكنه مؤشر قوي للمقارنة.</li>
+  <li><b>كيف يحدث الـ Deadlock وكيف نمنعه؟</b> جلستان تقفلان صفوفاً بترتيب معاكس فكل واحدة تنتظر الأخرى. Oracle يكتشفه ويعطي ORA-00060 ويلغي إحداهما. المنع: قفل الموارد بترتيب ثابت، معاملات قصيرة، معالجة الأخطاء وإعادة المحاولة.</li>
+  <li><b>كيف نكشف الجلسات المتعارضة؟</b> V$SESSION (BLOCKING_SESSION، EVENT مثل enq: TX - row lock contention، SECONDS_IN_WAIT)، V$LOCK (TX/TM، REQUEST)، وملفات trace/alert log عند الـ deadlock.</li>
+  <li><b>لماذا Transaction_Type مقيّد بـ CHECK؟</b> لضمان صحة البيانات على مستوى قاعدة البيانات ومنع إدخال أي نوع غير مسموح (WITHDRAWAL/TRANSFER/DEPOSIT).</li>
+  <li><b>لماذا كانت أرقام بعض العملاء سالبة في صافي الرصيد؟</b> لأن مجموع المتبقي من قروضهم أكبر من حصتهم من أرصدة حساباتهم — وهذا طبيعي ويعني أن عليهم التزامات أكبر من أصولهم.</li>
+</ol>
+
+<hr>
+<p class="small">انتهى الشرح. إذا بدك أي نقطة بشرح أعمق أو تدريب عملي على سؤال معيّن للمقابلة، اطلبها.</p>
+</div>
+</body>
+</html>

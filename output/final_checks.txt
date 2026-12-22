@@ -1,0 +1,120 @@
+=== CONTROL FILE ===
+
+NAME								       BLOCK_SIZE FILE_SIZE_BLKS
+---------------------------------------------------------------------- ---------- --------------
+D:\UNIVERSITY\ORACLEXE\APP\ORACLE\ORADATA\XE\CONTROL.DBF		    16384	     594
+
+TYPE			     RECORDS_TOTAL RECORDS_USED
+---------------------------- ------------- ------------
+REDO LOG				16	      3
+DATAFILE			       100	      7
+TABLESPACE			       100	      7
+=== MEMORY ===
+
+NAME								       VALUE
+---------------------------------------------------------------------- ----------------------------------------
+sga_target							       0
+memory_target							       1073741824
+pga_aggregate_target						       0
+
+NAME									       MB
+---------------------------------------------------------------------- ----------
+Maximum SGA Size							   1019.4
+Free SGA Memory Available						      412
+Buffer Cache Size							      368
+Shared Pool Size							      212
+Shared IO Pool Size							       92
+Startup overhead in Shared Pool 					       92
+Streams Pool Size								8
+Large Pool Size 								8
+Redo Buffers								      5.3
+Granule Size									4
+Java Pool Size									4
+Fixed SGA Size								      2.2
+=== TABLESPACES ===
+
+TABLESPACE_NAME 		       MB
+------------------------------ ----------
+HOMEWORKTS			     1000
+SYSAUX				      680
+SYSTEM				      370
+UNDOTBS1			      380
+USERS				      100
+
+TABLESPACE_NAME 		       MB
+------------------------------ ----------
+TEMP				       20
+HOMEWORKTEMP			      200
+
+PROPERTY_VALUE
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+HOMEWORKTEMP
+=== PROFILE ===
+
+RESOURCE_NAME		  LIMIT
+------------------------- ----------------------------------------
+FAILED_LOGIN_ATTEMPTS	  3
+IDLE_TIME		  15
+PASSWORD_LIFE_TIME	  30
+PASSWORD_LOCK_TIME	  1
+SESSIONS_PER_USER	  6
+=== USER ===
+
+USERNAME		       DEFAULT_TABLESPACE	      TEMPORARY_TABLESPACE	     PROFILE
+------------------------------ ------------------------------ ------------------------------ ------------
+HOMEWORKU		       HOMEWORKTS		      HOMEWORKTEMP		     HOMEWORKPF
+
+TABLESPACE_NAME 		 QUOTA_MB
+------------------------------ ----------
+HOMEWORKTS			      100
+
+PRIVILEGE
+------------------------------
+CREATE PROCEDURE
+CREATE SEQUENCE
+CREATE SESSION
+CREATE TABLE
+CREATE TRIGGER
+CREATE VIEW
+=== REDO ===
+
+    GROUP#    THREAD#  SEQUENCE#	 MB    MEMBERS STATUS
+---------- ---------- ---------- ---------- ---------- ----------------
+	 1	    1	      47	 50	     1 INACTIVE
+	 2	    1	      48	 50	     1 CURRENT
+
+    GROUP#
+----------
+MEMBER
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	 1
+D:\UNIVERSITY\ORACLEXE\APP\ORACLE\FAST_RECOVERY_AREA\XE\ONLINELOG\O1_MF_1_OJ93G9X1_.LOG
+
+	 2
+D:\UNIVERSITY\ORACLEXE\APP\ORACLE\FAST_RECOVERY_AREA\XE\ONLINELOG\O1_MF_2_OJ93GB35_.LOG
+
+=== HOMEWORKU OBJECTS ===
+
+OBJECT_TYPE	      COUNT(*)
+------------------- ----------
+FUNCTION		     1
+INDEX			    24
+LOB			     2
+PACKAGE 		     1
+PACKAGE BODY		     1
+PROCEDURE		     2
+SEQUENCE		    10
+TABLE			    11
+TRIGGER 		    13
+VIEW			     1
+
+SEGMENT_TYPE		   MB
+------------------ ----------
+INDEX			  2.4
+LOBINDEX		   .1
+LOBSEGMENT		   .1
+TABLE			  1.3
+
+  TOTAL_MB
+----------
+       3.9

@@ -1,0 +1,9 @@
+BEGIN transfer_funds_unsafe_demo(101,102,500); END;
+
+*
+ERROR at line 1:
+ORA-00060: deadlock detected while waiting for resource
+ORA-06512: at "HOMEWORKU.TRANSFER_FUNDS_UNSAFE_DEMO", line 44
+ORA-06512: at line 1
+
+

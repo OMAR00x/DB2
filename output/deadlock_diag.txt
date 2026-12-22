@@ -1,0 +1,19 @@
+
+       SID    SERIAL# STATUS   EVENT					  BLOCKING_SESSION SECONDS_IN_WAIT SQL_ID
+---------- ---------- -------- ------------------------------------------ ---------------- --------------- -------------
+       137	   39 ACTIVE   enq: TX - row lock contention			       152		 0 42vm0s5wkw0u4
+       152	   11 ACTIVE   PL/SQL lock timer							 5 7cwfds2uu4vb2
+
+
+       SID TY	   LMODE    REQUEST	 BLOCK OBJECT_NAME
+---------- -- ---------- ---------- ---------- --------------------------------------------------------------------------------------------------------------------------------
+       137 AE	       4	  0	     0
+       137 TM	       3	  0	     0 ACCOUNT
+       137 TX	       0	  6	     0
+       137 TX	       6	  0	     0
+       152 AE	       4	  0	     0
+       152 TM	       3	  0	     0 ACCOUNT
+       152 TX	       6	  0	     1
+
+7 rows selected.
+
